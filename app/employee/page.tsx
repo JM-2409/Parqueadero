@@ -35,6 +35,8 @@ import Image from "next/image";
 import InspectionsTab from "./InspectionsTab";
 import CashMinorLegalization from "./CashMinorLegalization";
 import { calculateFee, formatDateKey } from "@/lib/pricing";
+import { printThermalReceipt, isAndroidDevice } from "@/lib/thermal-printer";
+import { publicExtraData } from "@/lib/cash";
 
 import { sanitizeInput } from "@/lib/sanitize";
 import { Spinner } from "@/components/ui/Spinner";
@@ -851,15 +853,45 @@ export default function EmployeePage() {
         setSuccess("Ingreso registrado exitosamente");
 
         if (prefAutoPrint) {
-          setViewingSession({
+          const entryIso = new Date().toISOString();
+          const newSessionPreview = {
             id: "mocked-id",
             entry_employee_name: shiftName,
             status: "active",
-            entry_time: new Date().toISOString(),
+            entry_time: entryIso,
             vehicles: { plate: plate.toUpperCase(), type },
             receipt_number: receiptNumber,
-          });
+            extra_data: sanitizedExtraData,
+          };
+          setViewingSession(newSessionPreview);
           setShowReceipt(true);
+
+          if (
+            (parkingLot?.settings?.printer?.mode ?? "rawbt") === "rawbt" &&
+            isAndroidDevice()
+          ) {
+            const extraForPrint: Record<string, string> = {};
+            for (const [k, v] of Object.entries(publicExtraData(sanitizedExtraData))) {
+              if (k !== "observation_photo_url" && v !== undefined && v !== null && v !== "") {
+                extraForPrint[k] = String(v);
+              }
+            }
+            printThermalReceipt(
+              {
+                receiptNumber: receiptNumber?.toString() || "-",
+                parkingLotName: parkingLot?.name || appSettings?.app_name || "Parqueadero",
+                nit: parkingLot?.nit,
+                address: parkingLot?.address,
+                phone: parkingLot?.phone_contact,
+                plate: plate.toUpperCase(),
+                vehicleType: type,
+                entryTime: entryIso,
+                employeeName: shiftName,
+                customFields: extraForPrint,
+              },
+              parkingLot?.settings?.printer,
+            );
+          }
         }
 
         setPlate("");
@@ -2204,12 +2236,35 @@ export default function EmployeePage() {
                 <div className="p-4 bg-slate-50 border-t border-slate-200 print:hidden flex gap-3">
                   <button
                     onClick={() => {
-                      window.print();
+                      const extraForPrint: Record<string, string> = {};
+                      for (const [k, v] of Object.entries({
+                        ...(viewingSession.vehicles?.custom_fields_data || {}),
+                        ...publicExtraData(viewingSession.extra_data),
+                      })) {
+                        if (k !== "observation_photo_url" && v !== undefined && v !== null && v !== "") {
+                          extraForPrint[k] = String(v);
+                        }
+                      }
+                      printThermalReceipt(
+                        {
+                          receiptNumber: viewingSession.receipt_number?.toString() || "-",
+                          parkingLotName: parkingLot?.name || appSettings?.app_name || "Parqueadero",
+                          nit: parkingLot?.nit,
+                          address: parkingLot?.address,
+                          phone: parkingLot?.phone_contact,
+                          plate: viewingSession.vehicles.plate || "-",
+                          vehicleType: viewingSession.vehicles.type || "-",
+                          entryTime: viewingSession.entry_time,
+                          employeeName: viewingSession.entry_employee_name,
+                          customFields: extraForPrint,
+                        },
+                        parkingLot?.settings?.printer,
+                      );
                     }}
                     className="flex-1 py-3 bg-indigo-700 text-white rounded-3xl font-bold transition-colors hover:bg-indigo-800 flex justify-center items-center gap-3 shadow-md"
                   >
                     <Printer size={18} />
-                    Imprimir
+                    Imprimir T?rmico
                   </button>
                   <button
                     onClick={() => {

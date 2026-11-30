@@ -29,8 +29,15 @@ import {
   Upload,
   Camera,
   Wallet,
-  ChevronDown
+  ChevronDown,
+  Printer
 } from "lucide-react";
+import {
+  DEFAULT_PRINTER_SETTINGS,
+  PrinterSettings,
+  resolvePrinterSettings,
+  printThermalReceipt,
+} from "@/lib/thermal-printer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TariffSettings from "./TariffSettings";
@@ -197,12 +204,14 @@ export default function AdminPage() {
     showNotes: boolean;
     requirePhoto?: boolean;
     auto_send_whatsapp?: boolean;
+    printer?: PrinterSettings;
   }>({
     autoPrint: false,
     confirmEntry: true,
     showNotes: false,
     requirePhoto: false,
     auto_send_whatsapp: false,
+    printer: DEFAULT_PRINTER_SETTINGS,
   });
   const [showSqlAlert, setShowSqlAlert] = useState(false);
 
@@ -236,13 +245,14 @@ export default function AdminPage() {
       setAllowedVehicles(data.allowed_vehicles || []);
       setCustomFields(data.custom_fields || []);
       setPrivateCustomFields(data.private_custom_fields || []);
-      setParkingSettings(
-        data.settings || {
-          autoPrint: false,
-          confirmEntry: true,
-          showNotes: false,
-        },
-      );
+      setParkingSettings({
+        autoPrint: data.settings?.autoPrint ?? false,
+        confirmEntry: data.settings?.confirmEntry ?? true,
+        showNotes: data.settings?.showNotes ?? false,
+        requirePhoto: data.settings?.requirePhoto ?? false,
+        auto_send_whatsapp: data.settings?.auto_send_whatsapp ?? false,
+        printer: resolvePrinterSettings(data.settings?.printer),
+      });
     }
   }, []);
 
@@ -1694,6 +1704,215 @@ export default function AdminPage() {
                           />
                         </label>
                       )}
+                    </div>
+                  </div>
+
+                  {/* Configuraci?n de Impresora T?rmica por Parqueadero */}
+                  <div className="border-t border-slate-200 pt-6 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                          <Printer size={18} className="text-indigo-600" />
+                          Impresora T?rmica del Parqueadero
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Configura el formato y modo de impresi?n espec?fico para este parqueadero.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          printThermalReceipt(
+                            {
+                              receiptNumber: "PRUEBA-001",
+                              parkingLotName: parkingLot?.name || "PARQUEADERO",
+                              nit: parkingLot?.nit,
+                              address: parkingLot?.address,
+                              phone: parkingLot?.phone_contact,
+                              plate: "ABC123",
+                              vehicleType: "carros",
+                              entryTime: new Date().toISOString(),
+                              employeeName: "Prueba Admin",
+                            },
+                            parkingSettings?.printer,
+                          );
+                        }}
+                        className="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors self-start sm:self-auto"
+                      >
+                        <Printer size={15} />
+                        Probar Impresora
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                      <div>
+                        <label className={styles.inputLabel}>Modo de Impresi?n</label>
+                        <select
+                          value={parkingSettings?.printer?.mode || "rawbt"}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                mode: e.target.value as PrinterSettings["mode"],
+                              },
+                            })
+                          }
+                          className={styles.input}
+                        >
+                          <option value="rawbt">
+                            Directo ESC/POS (RawBT Android + respaldo PC)
+                          </option>
+                          <option value="thermal_html">
+                            Ticket T?rmico HTML (Impresora PC / Navegador)
+                          </option>
+                          <option value="standard">
+                            Impresi?n Est?ndar del Navegador
+                          </option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className={styles.inputLabel}>Ancho de Papel</label>
+                        <select
+                          value={parkingSettings?.printer?.paperWidth || "58mm"}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                paperWidth: e.target.value as PrinterSettings["paperWidth"],
+                              },
+                            })
+                          }
+                          className={styles.input}
+                        >
+                          <option value="58mm">
+                            58 mm (32 columnas - ej. Goojprt PT-210)
+                          </option>
+                          <option value="80mm">
+                            80 mm (48 columnas - Impresora de escritorio)
+                          </option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className={styles.inputLabel}>
+                          Modelo / Referencia de Impresora
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ej: Goojprt PT-210, Epson TM-T20"
+                          value={parkingSettings?.printer?.model || ""}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                model: e.target.value,
+                              },
+                            })
+                          }
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={styles.inputLabel}>
+                          L?neas de Avance al Final (Corte)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={parkingSettings?.printer?.feedLines ?? 4}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                feedLines: Number(e.target.value) || 4,
+                              },
+                            })
+                          }
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className={styles.inputLabel}>
+                          Texto de Pie de P?gina en el Ticket
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="Conserve este recibo&#10;Gracias por su visita"
+                          value={parkingSettings?.printer?.footerText ?? ""}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                footerText: e.target.value,
+                              },
+                            })
+                          }
+                          className={styles.input}
+                        />
+                      </div>
+
+                      <label className={styles.checkboxContainer}>
+                        <div>
+                          <span className={styles.checkboxLabel}>
+                            Corte Autom?tico (ESC/POS)
+                          </span>
+                          <span className={styles.checkboxDesc}>
+                            Para impresoras de 80mm con cuchilla autom?tica.
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={parkingSettings?.printer?.autoCut || false}
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                autoCut: e.target.checked,
+                              },
+                            })
+                          }
+                          className={styles.checkbox}
+                        />
+                      </label>
+
+                      <label className={styles.checkboxContainer}>
+                        <div>
+                          <span className={styles.checkboxLabel}>
+                            Mostrar Operario y Campos Extra
+                          </span>
+                          <span className={styles.checkboxDesc}>
+                            Incluye qui?n atendi? y datos adicionales en el ticket t?rmico.
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={
+                            (parkingSettings?.printer?.showEmployee ?? true) &&
+                            (parkingSettings?.printer?.showCustomFields ?? true)
+                          }
+                          onChange={(e) =>
+                            setParkingSettings({
+                              ...parkingSettings,
+                              printer: {
+                                ...resolvePrinterSettings(parkingSettings?.printer),
+                                showEmployee: e.target.checked,
+                                showCustomFields: e.target.checked,
+                              },
+                            })
+                          }
+                          className={styles.checkbox}
+                        />
+                      </label>
                     </div>
                   </div>
 

@@ -1,0 +1,117 @@
+import { describe, it, expect } from "vitest";
+import {
+  textoABase64,
+  generateEscPosTicket,
+  buildRawBtUrl,
+  resolvePrinterSettings,
+  generateThermalReceiptHTML,
+  DEFAULT_PRINTER_SETTINGS,
+  type ReceiptPrintData,
+} from "./thermal-printer";
+
+const sampleEntryData: ReceiptPrintData = {
+  receiptNumber: "1045",
+  parkingLotName: "NexoPark Centro",
+  nit: "900123456-1",
+  address: "Cra 10 # 20-30",
+  phone: "3001234567",
+  plate: "abc123",
+  vehicleType: "carros",
+  entryTime: "2026-11-30T14:00:00.000Z",
+  employeeName: "Carlos Pérez",
+  customFields: {
+    Color: "Rojo",
+    observation_photo_url: "https://example.com/foto.jpg",
+  },
+};
+
+const sampleExitData: ReceiptPrintData = {
+  ...sampleEntryData,
+  exitTime: "2026-11-30T16:30:00.000Z",
+  durationMinutes: 150,
+  totalCharged: 12000,
+};
+
+describe("thermal-printer", () => {
+  it("resolvePrinterSettings aplica valores por defecto y normaliza límites", () => {
+    const defaults = resolvePrinterSettings(undefined);
+    expect(defaults).toEqual(DEFAULT_PRINTER_SETTINGS);
+
+    const custom = resolvePrinterSettings({
+      mode: "thermal_html",
+      paperWidth: "80mm",
+      feedLines: 99,
+      autoCut: true,
+    });
+    expect(custom.mode).toBe("thermal_html");
+    expect(custom.paperWidth).toBe("80mm");
+    expect(custom.feedLines).toBe(10);
+    expect(custom.autoCut).toBe(true);
+  });
+
+  it("textoABase64 codifica tildes y ñ sin corromper caracteres", () => {
+    const original = "Parqueadero Ñoño - Atención rápida";
+    const b64 = textoABase64(original);
+    const decoded = new TextDecoder().decode(
+      Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)),
+    );
+    expect(decoded).toBe(original);
+  });
+
+  it("generateEscPosTicket genera comandos ESC/POS de 58mm (32 columnas) para entrada", () => {
+    const ticket = generateEscPosTicket(sampleEntryData, {
+      paperWidth: "58mm",
+      feedLines: 3,
+      autoCut: false,
+    });
+
+    expect(ticket).toContain("\x1B\x40"); // INIT
+    expect(ticket).toContain("\x1D\x21\x11ABC123\n\x1D\x21\x00"); // Placa grande
+    expect(ticket).toContain("-".repeat(32));
+    expect(ticket).toContain("NEXOPARK CENTRO");
+    expect(ticket).toContain("TICKET DE ENTRADA");
+    expect(ticket).toContain("Ticket #: 1045");
+    expect(ticket).toContain("Color:");
+    expect(ticket).not.toContain("observation_photo_url");
+    expect(ticket).not.toContain("\x1D\x56\x42\x00");
+  });
+
+  it("generateEscPosTicket genera comandos de 80mm (48 columnas) para salida con TOTAL y autoCut", () => {
+    const ticket = generateEscPosTicket(sampleExitData, {
+      paperWidth: "80mm",
+      autoCut: true,
+      footerText: "Vuelva pronto",
+    });
+
+    expect(ticket).toContain("-".repeat(48));
+    expect(ticket).toContain("RECIBO DE SALIDA / PAGO");
+    expect(ticket).toContain("Tiempo:");
+    expect(ticket).toContain("2h 30m");
+    expect(ticket).toContain("TOTAL:");
+    expect(ticket).toContain("12.000");
+    expect(ticket).toContain("Vuelva pronto");
+    expect(ticket).toContain("\x1D\x56\x42\x00");
+  });
+
+  it("buildRawBtUrl genera el esquema rawbt:base64 válido", () => {
+    const url = buildRawBtUrl(sampleEntryData);
+    expect(url.startsWith("rawbt:base64,")).toBe(true);
+    const payload = url.replace("rawbt:base64,", "");
+    expect(payload.length).toBeGreaterThan(20);
+  });
+
+  it("generateThermalReceiptHTML respeta el ancho de papel 58mm y 80mm", () => {
+    const html58 = generateThermalReceiptHTML(sampleExitData, {
+      paperWidth: "58mm",
+    });
+    expect(html58).toContain("size: 58mm auto;");
+    expect(html58).toContain("width: 48mm;");
+    expect(html58).toContain("ABC123");
+
+    const html80 = generateThermalReceiptHTML(sampleExitData, {
+      paperWidth: "80mm",
+    });
+    expect(html80).toContain("size: 80mm auto;");
+    expect(html80).toContain("width: 72mm;");
+  });
+});

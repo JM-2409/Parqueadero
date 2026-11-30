@@ -56,21 +56,41 @@ export default function ReceiptModal({
   };
 
   const handleThermalPrint = () => {
-    printThermalReceipt({
-      receiptNumber: session.receipt_number?.toString() || "-",
-      parkingLotName: parkingLot?.name || appSettings?.app_name || "Parqueadero",
-      nit: parkingLot?.nit,
-      address: parkingLot?.address,
-      phone: parkingLot?.phone_contact,
-      plate: vehicle.plate || "-",
-      vehicleType: vehicle.type || "-",
-      entryTime: session.entry_time,
-      exitTime: session.exit_time,
-      durationMinutes,
-      fee: session.fee,
-      totalCharged: session.total_charged,
-      employeeName: session.exit_employee_name || session.entry_employee_name,
-    });
+    const mergedExtraFields: Record<string, string> = {};
+    for (const [key, value] of Object.entries({
+      ...(vehicle.custom_fields_data || {}),
+      ...publicExtraData(session.extra_data),
+    })) {
+      if (
+        key !== "observation_photo_url" &&
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+        mergedExtraFields[key] = String(value);
+      }
+    }
+
+    printThermalReceipt(
+      {
+        receiptNumber: session.receipt_number?.toString() || "-",
+        parkingLotName:
+          parkingLot?.name || appSettings?.app_name || "Parqueadero",
+        nit: parkingLot?.nit,
+        address: parkingLot?.address,
+        phone: parkingLot?.phone_contact,
+        plate: vehicle.plate || "-",
+        vehicleType: vehicle.type || "-",
+        entryTime: session.entry_time,
+        exitTime: session.exit_time,
+        durationMinutes,
+        fee: session.fee,
+        totalCharged: session.total_charged,
+        employeeName: session.exit_employee_name || session.entry_employee_name,
+        customFields: mergedExtraFields,
+      },
+      parkingLot?.settings?.printer,
+    );
   };
 
   const entryTime = new Date(session.entry_time);
