@@ -50,7 +50,7 @@ export const CONNECTION_TYPE_LABELS: Record<
   rawbt: {
     label: "Bluetooth / USB Android (RawBT)",
     description:
-      "Impresión directa ESC/POS sin diálogo en Android usando RawBT (con respaldo en PC).",
+      "Impresión ESC/POS en Android con RawBT. Empareja y selecciona la impresora desde Android/RawBT; el navegador no puede detectar Bluetooth clásico.",
   },
   bluetooth: {
     label: "Bluetooth Directo (WebBluetooth)",
@@ -228,11 +228,8 @@ function formatDateTimeCO(isoOrDate: string): string {
 }
 
 function formatCurrencyCOP(amount: number): string {
-  return amount.toLocaleString("es-CO", {
-    style: "currency",
-    currency: "COP",
-    maximumFractionDigits: 0,
-  });
+  const roundedAmount = Math.round(Number(amount) || 0);
+  return `$${roundedAmount.toLocaleString("es-CO").replace(/\s/g, "")}`;
 }
 
 function formatRow(label: string, value: string, maxCols: number): string {
@@ -307,10 +304,6 @@ export function generateEscPosTicket(
     ticket += formatRow("Tiempo:", `${h}h ${m}m`, cols);
   }
 
-  if (cfg.showEmployee && data.employeeName) {
-    ticket += formatRow("Atendido:", data.employeeName, cols);
-  }
-
   if (cfg.showCustomFields && data.customFields) {
     const entries = Object.entries(data.customFields).filter(
       ([k, v]) => k !== "observation_photo_url" && v !== undefined && v !== "",
@@ -330,7 +323,7 @@ export function generateEscPosTicket(
   if (isExit) {
     ticket += linea;
     ticket += NEGRITA_ON;
-    ticket += formatRow("TOTAL:", formatCurrencyCOP(amount), cols);
+    ticket += formatRow("TOTAL PAGADO:", formatCurrencyCOP(amount), cols);
     ticket += NEGRITA_OFF;
   }
 
@@ -638,17 +631,6 @@ export function generateThermalReceiptHTML(
       : ""
   }
 
-  ${
-    cfg.showEmployee && data.employeeName
-      ? `
-  <div class="row">
-    <span>Atendido:</span>
-    <span>${escapeHtml(data.employeeName)}</span>
-  </div>
-  `
-      : ""
-  }
-
   ${customFieldsHtml}
 
   ${
@@ -663,7 +645,7 @@ export function generateThermalReceiptHTML(
     isExit
       ? `
   <div class="row total-row">
-    <span>TOTAL:</span>
+    <span>TOTAL PAGADO:</span>
     <span>${escapeHtml(formattedFee)}</span>
   </div>
   <div class="divider"></div>

@@ -88,10 +88,26 @@ describe("thermal-printer", () => {
     expect(ticket).toContain("RECIBO DE SALIDA / PAGO");
     expect(ticket).toContain("Tiempo:");
     expect(ticket).toContain("2h 30m");
-    expect(ticket).toContain("TOTAL:");
-    expect(ticket).toContain("12.000");
+    expect(ticket).toContain("TOTAL PAGADO:");
+    expect(ticket).toContain("$12.000");
     expect(ticket).toContain("Vuelva pronto");
     expect(ticket).toContain("\x1D\x56\x42\x00");
+  });
+
+  it("imprime el total en 32 columnas sin espacios invisibles ni la fila de atendido", () => {
+    const ticket = generateEscPosTicket(sampleExitData, { paperWidth: "58mm" });
+    const totalLine = ticket
+      .split("\n")
+      .find((line) => line.includes("TOTAL PAGADO:"));
+    const printableTotal = totalLine
+      ?.slice(totalLine.indexOf("TOTAL PAGADO:"))
+      .split("\x1B", 1)[0];
+
+    expect(printableTotal).toHaveLength(32);
+    expect(printableTotal).toContain("$12.000");
+    expect(totalLine).not.toContain("\u00A0");
+    expect(ticket).not.toContain("Atendido:");
+    expect(ticket).not.toContain("Carlos Pérez");
   });
 
   it("buildRawBtUrl genera el esquema rawbt:base64 válido", () => {
@@ -114,6 +130,10 @@ describe("thermal-printer", () => {
     });
     expect(html80).toContain("size: 80mm auto;");
     expect(html80).toContain("width: 72mm;");
+    expect(html80).toContain("TOTAL PAGADO:");
+    expect(html80).toContain("$12.000");
+    expect(html80).not.toContain("Atendido:");
+    expect(html80).not.toContain("Carlos Pérez");
   });
 
   it("printerRecordToSettings mapea registros de parking_printers con conexión de red", () => {

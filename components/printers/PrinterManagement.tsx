@@ -379,7 +379,7 @@ export default function PrinterManagement({
         <p className="mt-1 text-xs">
           Ejecuta el archivo{" "}
           <code>
-            supabase/migrations/20261130091000_multi_impresoras_y_permisos.sql
+            supabase/migrations/20261130144101_multi_impresoras_y_permisos.sql
           </code>{" "}
           en Supabase para habilitar múltiples impresoras y solicitudes de
           permiso. Mientras tanto, puedes usar la configuración básica inferior.

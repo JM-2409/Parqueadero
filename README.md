@@ -13,7 +13,7 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
   - Impresión estándar del navegador como respaldo.
 - Control de seguridad por rol para impresoras: solo el administrador y el superadministrador pueden agregar, editar o eliminar impresoras.
 - Flujo de solicitudes de permiso para empleados: cuando un operario necesita configurar o cambiar la impresora en su dispositivo, debe enviar una solicitud que la administración aprueba (permanente o temporal por 24 horas) o rechaza.
-- Migración de base de datos `20261130091000_multi_impresoras_y_permisos.sql` con las tablas `parking_printers` y `printer_config_requests`, políticas de seguridad por fila y actualización en tiempo real.
+- Migración de base de datos `20261130144101_multi_impresoras_y_permisos.sql` con las tablas `parking_printers` y `printer_config_requests`, políticas de seguridad por fila y actualización en tiempo real.
 
 ## Novedades de la versión 2.5.1
 
@@ -107,13 +107,13 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
 
    `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID` es opcional; usa el identificador de medición de Google Analytics 4, por ejemplo `G-XXXXXXXXXX`.
 
-3. Aplica en orden las migraciones versionadas de `supabase/migrations`, verificando primero cuáles ya aparecen en el historial del proyecto. No ejecutes todos los archivos SQL de `sql_scripts` ni repitas scripts antiguos: varios son correcciones manuales históricas y no forman una secuencia segura de migraciones. Para habilitar caja menor, asegúrate de que `20261108190000_caja_menor.sql` ya se haya aplicado. Para las actualizaciones en tiempo real de parqueaderos privados, revisa también `20261118142000_habilitar_realtime_parqueadero_privado.sql`; para las transferencias y sus reversos, revisa `20261125133033_unificar_caja_minor_transferencias.sql` y `20261125133257_proteger_reverso_transferencias.sql`.
+3. Aplica en orden las migraciones versionadas de `supabase/migrations`, verificando primero cuáles ya aparecen en el historial del proyecto. No ejecutes todos los archivos SQL de `sql_scripts` ni repitas scripts antiguos: varios son correcciones manuales históricas y no forman una secuencia segura de migraciones. Para habilitar caja menor, asegúrate de que `20261108190000_caja_menor.sql` ya se haya aplicado. Para las actualizaciones en tiempo real de parqueaderos privados, revisa también `20261118142047_habilitar_realtime_parqueadero_privado.sql`; para las transferencias y sus reversos, revisa `20261125133033_unificar_caja_minor_transferencias.sql` y `20261125133257_proteger_reverso_transferencias.sql`.
 
    En la instancia Parqueadero, la migración de caja menor ya existe en la base y está registrada como aplicada en el historial remoto. No la vuelvas a ejecutar manualmente.
    La migración de actualizaciones en tiempo real también fue aplicada en esa instancia. Verifica el historial antes de aplicarla en otros proyectos.
    La migración `20261125133033_unificar_caja_minor_transferencias.sql` también se aplicó en Parqueadero. Verifica el historial antes de aplicarla en otra instancia.
    La protección de reversos `20261125133257_proteger_reverso_transferencias.sql` también quedó aplicada en Parqueadero.
-   Para el módulo multi-impresora y permisos de empleados, aplica `20261130091000_multi_impresoras_y_permisos.sql` en Supabase.
+   Para el módulo multi-impresora y permisos de empleados, aplica en orden `20261130144101_multi_impresoras_y_permisos.sql`, `20261130175429_safe_database_indexes_and_rls_initplans.sql`, `20261130175553_printer_request_lot_integrity.sql` y `20261130175732_printer_request_lot_fk_index.sql`. Estas migraciones ya están aplicadas en Parqueadero; verifica el historial antes de ejecutarlas en otro proyecto.
 4. Inicia el servidor de desarrollo:
 
    ```bash
