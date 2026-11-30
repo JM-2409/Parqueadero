@@ -13,7 +13,7 @@ import {
 export default function VersionsPage() {
   const versions = [
     {
-      version: "v2.5.1",
+      version: "v2.6.0",
       date: "25 Noviembre 2026",
       title: "Sesión protegida al volver atrás",
       type: "fix",

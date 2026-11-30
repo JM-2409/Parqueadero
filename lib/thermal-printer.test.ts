@@ -5,6 +5,7 @@ import {
   buildRawBtUrl,
   resolvePrinterSettings,
   generateThermalReceiptHTML,
+  printerRecordToSettings,
   DEFAULT_PRINTER_SETTINGS,
   type ReceiptPrintData,
 } from "./thermal-printer";
@@ -113,5 +114,29 @@ describe("thermal-printer", () => {
     });
     expect(html80).toContain("size: 80mm auto;");
     expect(html80).toContain("width: 72mm;");
+  });
+
+  it("printerRecordToSettings mapea registros de parking_printers con conexión de red", () => {
+    const mapped = printerRecordToSettings({
+      id: "p-1",
+      parking_lot_id: "lot-1",
+      name: "Caja Red",
+      connection_type: "network",
+      paper_width: "80mm",
+      host: "192.168.1.55",
+      port: 9100,
+      feed_lines: 5,
+      auto_cut: true,
+      show_employee: true,
+      show_custom_fields: false,
+      is_default: true,
+      is_active: true,
+    });
+    expect(mapped.connectionType).toBe("network");
+    expect(mapped.paperWidth).toBe("80mm");
+    expect(mapped.host).toBe("192.168.1.55");
+    expect(mapped.port).toBe(9100);
+    expect(mapped.autoCut).toBe(true);
+    expect(mapped.showCustomFields).toBe(false);
   });
 });

@@ -1,6 +1,19 @@
-# NexoPark v2.5.1
+# NexoPark v2.6.0
 
 Plataforma web para operar y administrar parqueaderos desde computadores, teléfonos y dispositivos instalados como aplicación web progresiva (PWA).
+
+## Novedades de la versión 2.6.0
+
+- Soporte multi-impresora por parqueadero con diferentes tipos de conexión:
+  - Bluetooth / USB en Android mediante impresión directa ESC/POS (`RawBT` sin diálogo).
+  - Bluetooth directo desde navegador (`WebBluetooth`).
+  - USB directo desde navegador (`WebUSB` / OTG).
+  - Red local / Wi-Fi / LAN (IP y puerto hacia puente de impresión).
+  - Impresora térmica del sistema (PC/Mac) en formato de tirilla 58 mm u 80 mm.
+  - Impresión estándar del navegador como respaldo.
+- Control de seguridad por rol para impresoras: solo el administrador y el superadministrador pueden agregar, editar o eliminar impresoras.
+- Flujo de solicitudes de permiso para empleados: cuando un operario necesita configurar o cambiar la impresora en su dispositivo, debe enviar una solicitud que la administración aprueba (permanente o temporal por 24 horas) o rechaza.
+- Migración de base de datos `20261130091000_multi_impresoras_y_permisos.sql` con las tablas `parking_printers` y `printer_config_requests`, políticas de seguridad por fila y actualización en tiempo real.
 
 ## Novedades de la versión 2.5.1
 
@@ -88,7 +101,7 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
    NEXT_PUBLIC_SUPABASE_ANON_KEY=
    SUPABASE_SERVICE_ROLE_KEY=
    NEXT_PUBLIC_APP_NAME=NexoPark
-   NEXT_PUBLIC_APP_VERSION=2.5.1
+   NEXT_PUBLIC_APP_VERSION=2.6.0
    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=
    ```
 
@@ -100,6 +113,7 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
    La migración de actualizaciones en tiempo real también fue aplicada en esa instancia. Verifica el historial antes de aplicarla en otros proyectos.
    La migración `20261125133033_unificar_caja_minor_transferencias.sql` también se aplicó en Parqueadero. Verifica el historial antes de aplicarla en otra instancia.
    La protección de reversos `20261125133257_proteger_reverso_transferencias.sql` también quedó aplicada en Parqueadero.
+   Para el módulo multi-impresora y permisos de empleados, aplica `20261130091000_multi_impresoras_y_permisos.sql` en Supabase.
 4. Inicia el servidor de desarrollo:
 
    ```bash
@@ -132,4 +146,4 @@ No publiques `SUPABASE_SERVICE_ROLE_KEY` ni la guardes en código cliente. Confi
 
 ## Despliegue
 
-Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con el comando de compilación del proyecto. En Vercel, actualiza `NEXT_PUBLIC_APP_VERSION` a `2.5.1` en los entornos correspondientes para que la página pública y las vistas internas muestren la versión correcta. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.
+Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con el comando de compilación del proyecto. En Vercel, actualiza `NEXT_PUBLIC_APP_VERSION` a `2.6.0` en los entornos correspondientes para que la página pública y las vistas internas muestren la versión correcta. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.

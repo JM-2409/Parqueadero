@@ -37,6 +37,7 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import { getErrorMessage } from "@/lib/error";
 import { downloadClosureReport } from "@/lib/reports";
 import { fetchSuperadminData } from "@/lib/superadmin-data";
+import PrinterManagement from "@/components/printers/PrinterManagement";
 
 const DeviceManagement = dynamic(() => import("./DeviceManagement"), {
   loading: () => (
@@ -105,6 +106,7 @@ export default function SuperAdminPage() {
   const router = useRouter();
   const [currentTime] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState("lots"); // lots, admins, settings
+  const [selectedPrinterLotId, setSelectedPrinterLotId] = useState<string>("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const [parkingLots, setParkingLots] = useState<ParkingLot[]>([]);
@@ -1080,6 +1082,47 @@ export default function SuperAdminPage() {
               exit={{ opacity: 0, y: -10 }}
             >
               <DeviceManagement />
+              {parkingLots.length > 0 && (
+                <div className="mt-8 bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 md:p-8 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-slate-900">
+                        Gestión Global de Impresoras por Parqueadero
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Selecciona un parqueadero para configurar sus impresoras y aprobar solicitudes de empleados.
+                      </p>
+                    </div>
+                    <select
+                      value={selectedPrinterLotId || parkingLots[0]?.id || ""}
+                      onChange={(e) => setSelectedPrinterLotId(e.target.value)}
+                      className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800"
+                    >
+                      {parkingLots.map((lot) => (
+                        <option key={lot.id} value={lot.id}>
+                          {lot.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {(() => {
+                    const targetLot =
+                      parkingLots.find((l) => l.id === (selectedPrinterLotId || parkingLots[0]?.id)) ||
+                      parkingLots[0];
+                    if (!targetLot) return null;
+                    return (
+                      <PrinterManagement
+                        parkingLotId={targetLot.id}
+                        parkingLotName={targetLot.name}
+                        nit={targetLot.nit || undefined}
+                        address={targetLot.address || undefined}
+                        canManage={true}
+                      />
+                    );
+                  })()}
+                </div>
+              )}
             </motion.div>
           )}
           {activeTab === "subscriptions" && (

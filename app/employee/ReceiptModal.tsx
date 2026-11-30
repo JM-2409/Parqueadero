@@ -7,7 +7,7 @@ import { Receipt, Printer, X, Car, Send, QrCode } from "lucide-react";
 import { useState } from "react";
 import { sanitizeInput } from "@/lib/sanitize";
 import { getErrorMessage } from "@/lib/error";
-import { printThermalReceipt } from "@/lib/thermal-printer";
+import { printThermalReceipt, type PrinterSettings } from "@/lib/thermal-printer";
 
 interface Vehicle {
   plate: string;
@@ -36,11 +36,13 @@ export default function ReceiptModal({
   session,
   appSettings,
   parkingLot,
+  printerSettings,
   onClose,
 }: {
   session: ParkingSession;
   appSettings: any;
   parkingLot: any;
+  printerSettings?: Partial<PrinterSettings> | null;
   onClose: () => void;
 }) {
   const vehicle = getSessionVehicle(session);
@@ -89,7 +91,7 @@ export default function ReceiptModal({
         employeeName: session.exit_employee_name || session.entry_employee_name,
         customFields: mergedExtraFields,
       },
-      parkingLot?.settings?.printer,
+      printerSettings || parkingLot?.settings?.printer,
     );
   };
 

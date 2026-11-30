@@ -38,6 +38,7 @@ import {
   resolvePrinterSettings,
   printThermalReceipt,
 } from "@/lib/thermal-printer";
+import PrinterManagement from "@/components/printers/PrinterManagement";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TariffSettings from "./TariffSettings";
@@ -1707,16 +1708,30 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* Configuraci?n de Impresora T?rmica por Parqueadero */}
+                  {/* Gestión Multi-Impresora y Solicitudes de Empleados */}
+                  {parkingLot?.id && (
+                    <div className="border-t border-slate-200 pt-6">
+                      <PrinterManagement
+                        parkingLotId={parkingLot.id}
+                        parkingLotName={parkingLot.name}
+                        nit={parkingLot.nit}
+                        address={parkingLot.address}
+                        phone={parkingLot.phone_contact}
+                        canManage={true}
+                      />
+                    </div>
+                  )}
+
+                  {/* Configuración de Respaldo General del Parqueadero */}
                   <div className="border-t border-slate-200 pt-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                           <Printer size={18} className="text-indigo-600" />
-                          Impresora T?rmica del Parqueadero
+                          Impresora Térmica (Respaldo General)
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Configura el formato y modo de impresi?n espec?fico para este parqueadero.
+                          Configura el formato y modo de impresión predeterminado si no hay impresoras en la lista superior.
                         </p>
                       </div>
                       <button
@@ -1746,7 +1761,7 @@ export default function AdminPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                       <div>
-                        <label className={styles.inputLabel}>Modo de Impresi?n</label>
+                        <label className={styles.inputLabel}>Modo de Impresión</label>
                         <select
                           value={parkingSettings?.printer?.mode || "rawbt"}
                           onChange={(e) =>
@@ -1764,10 +1779,10 @@ export default function AdminPage() {
                             Directo ESC/POS (RawBT Android + respaldo PC)
                           </option>
                           <option value="thermal_html">
-                            Ticket T?rmico HTML (Impresora PC / Navegador)
+                            Ticket Térmico HTML (Impresora PC / Navegador)
                           </option>
                           <option value="standard">
-                            Impresi?n Est?ndar del Navegador
+                            Impresión Estándar del Navegador
                           </option>
                         </select>
                       </div>
@@ -1819,7 +1834,7 @@ export default function AdminPage() {
 
                       <div>
                         <label className={styles.inputLabel}>
-                          L?neas de Avance al Final (Corte)
+                          Líneas de Avance al Final (Corte)
                         </label>
                         <input
                           type="number"
@@ -1841,7 +1856,7 @@ export default function AdminPage() {
 
                       <div className="md:col-span-2">
                         <label className={styles.inputLabel}>
-                          Texto de Pie de P?gina en el Ticket
+                          Texto de Pie de Página en el Ticket
                         </label>
                         <textarea
                           rows={2}
@@ -1863,10 +1878,10 @@ export default function AdminPage() {
                       <label className={styles.checkboxContainer}>
                         <div>
                           <span className={styles.checkboxLabel}>
-                            Corte Autom?tico (ESC/POS)
+                            Corte Automático (ESC/POS)
                           </span>
                           <span className={styles.checkboxDesc}>
-                            Para impresoras de 80mm con cuchilla autom?tica.
+                            Para impresoras de 80mm con cuchilla automática.
                           </span>
                         </div>
                         <input
@@ -1891,7 +1906,7 @@ export default function AdminPage() {
                             Mostrar Operario y Campos Extra
                           </span>
                           <span className={styles.checkboxDesc}>
-                            Incluye qui?n atendi? y datos adicionales en el ticket t?rmico.
+                            Incluye quién atendió y datos adicionales en el ticket térmico.
                           </span>
                         </div>
                         <input

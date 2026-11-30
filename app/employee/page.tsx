@@ -35,7 +35,13 @@ import Image from "next/image";
 import InspectionsTab from "./InspectionsTab";
 import CashMinorLegalization from "./CashMinorLegalization";
 import { calculateFee, formatDateKey } from "@/lib/pricing";
-import { printThermalReceipt, isAndroidDevice } from "@/lib/thermal-printer";
+import {
+  printThermalReceipt,
+  isAndroidDevice,
+  printerRecordToSettings,
+  type ParkingPrinter,
+} from "@/lib/thermal-printer";
+import EmployeePrinterSelector from "@/components/printers/EmployeePrinterSelector";
 import { publicExtraData } from "@/lib/cash";
 
 import { sanitizeInput } from "@/lib/sanitize";
@@ -118,6 +124,8 @@ export default function EmployeePage() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [viewingSession, setViewingSession] = useState<any>(null);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [activePrinter, setActivePrinter] = useState<ParkingPrinter | null>(null);
+  const [showPrinterModal, setShowPrinterModal] = useState(false);
 
   // Form states
   const [plate, setPlate] = useState("");
@@ -141,6 +149,63 @@ export default function EmployeePage() {
   const [isSubmittingEntry, setIsSubmittingEntry] = useState(false);
   const [isSubmittingExit, setIsSubmittingExit] = useState<string | null>(null);
   const [accumulatedRevenue, setAccumulatedRevenue] = useState(0);
+
+  useEffect(() => {
+    const loadActivePrinter = async () => {
+      if (!parkingLot?.id) return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const [printersRes, reqRes] = await Promise.all([
+          supabase
+            .from("parking_printers")
+            .select("*")
+            .eq("parking_lot_id", parkingLot.id)
+            .eq("is_active", true)
+            .order("is_default", { ascending: false }),
+          user
+            ? supabase
+                .from("printer_config_requests")
+                .select("printer_id, status, expires_at")
+                .eq("parking_lot_id", parkingLot.id)
+                .eq("employee_id", user.id)
+                .eq("status", "approved")
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+
+        if (printersRes.error || !printersRes.data) return;
+        const list = printersRes.data as ParkingPrinter[];
+        const savedId =
+          typeof window !== "undefined"
+            ? localStorage.getItem(`active_printer_${parkingLot.id}`)
+            : null;
+        const now = new Date();
+        const approvedReqs = (reqRes.data || []).filter(
+          (r: any) => !r.expires_at || new Date(r.expires_at) > now,
+        );
+
+        const savedPrinter = savedId ? list.find((p) => p.id === savedId) : null;
+        const isSavedAuthorized =
+          savedPrinter &&
+          (savedPrinter.is_default ||
+            approvedReqs.some(
+              (r: any) => r.printer_id === savedPrinter.id || r.printer_id === null,
+            ));
+
+        if (isSavedAuthorized && savedPrinter) {
+          setActivePrinter(savedPrinter);
+        } else {
+          setActivePrinter(list.find((p) => p.is_default) || list[0] || null);
+        }
+      } catch {
+        // Respaldo silencioso si la migración aún no se ha aplicado
+      }
+    };
+    loadActivePrinter();
+  }, [parkingLot?.id]);
+
+  const activePrinterSettings = activePrinter
+    ? printerRecordToSettings(activePrinter)
+    : parkingLot?.settings?.printer;
 
   const fetchRevenue = useCallback(async (id: string) => {
     try {
@@ -889,7 +954,7 @@ export default function EmployeePage() {
                 employeeName: shiftName,
                 customFields: extraForPrint,
               },
-              parkingLot?.settings?.printer,
+              activePrinterSettings,
             );
           }
         }
@@ -1384,6 +1449,19 @@ export default function EmployeePage() {
               </div>
             </div>
           )}
+
+          <button
+            onClick={() => setShowPrinterModal(true)}
+            className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors w-full mb-1 text-sm font-semibold"
+          >
+            <span className="flex items-center gap-3">
+              <Printer size={18} />
+              <span>Impresora</span>
+            </span>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 truncate max-w-[110px]">
+              {activePrinter?.name || "Predet."}
+            </span>
+          </button>
 
           <button
             onClick={() => setShowPreferences(true)}
@@ -2096,12 +2174,31 @@ export default function EmployeePage() {
             </div>
           )}
 
+          {showPrinterModal && parkingLot?.id && (
+            <EmployeePrinterSelector
+              parkingLotId={parkingLot.id}
+              selectedPrinterId={activePrinter?.id || null}
+              onSelectPrinter={(printer) => {
+                setActivePrinter(printer);
+                if (typeof window !== "undefined") {
+                  if (printer) {
+                    localStorage.setItem(`active_printer_${parkingLot.id}`, printer.id);
+                  } else {
+                    localStorage.removeItem(`active_printer_${parkingLot.id}`);
+                  }
+                }
+              }}
+              onClose={() => setShowPrinterModal(false)}
+            />
+          )}
+
           {/* Receipt Modal */}
           {showReceipt && selectedSession && (
             <ReceiptModal
               session={selectedSession}
               appSettings={appSettings}
               parkingLot={parkingLot}
+              printerSettings={activePrinterSettings}
               onClose={() => setShowReceipt(false)}
             />
           )}
@@ -2258,13 +2355,13 @@ export default function EmployeePage() {
                           employeeName: viewingSession.entry_employee_name,
                           customFields: extraForPrint,
                         },
-                        parkingLot?.settings?.printer,
+                        activePrinterSettings,
                       );
                     }}
                     className="flex-1 py-3 bg-indigo-700 text-white rounded-3xl font-bold transition-colors hover:bg-indigo-800 flex justify-center items-center gap-3 shadow-md"
                   >
                     <Printer size={18} />
-                    Imprimir T?rmico
+                    Imprimir Térmico
                   </button>
                   <button
                     onClick={() => {
