@@ -7,7 +7,11 @@ import styles from "./superadmin.module.css";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { createUser, deleteEmployee } from "@/app/actions/auth";
+import {
+  createUser,
+  deleteEmployee,
+  setEmployeeTestMode,
+} from "@/app/actions/auth";
 import {
   Building2,
   UserPlus,
@@ -76,6 +80,7 @@ interface ParkingLot {
   created_at: string;
   is_active?: boolean;
   is_suspended?: boolean;
+  is_demo?: boolean;
   subscription_end_date: string | null;
   features: ParkingLotFeatures | null;
 }
@@ -85,6 +90,9 @@ interface SuperadminProfile {
   email: string;
   parking_lot_id: string | null;
   parking_lots: { name: string } | null;
+  role?: string;
+  test_mode_enabled?: boolean;
+  test_mode_expires_at?: string | null;
 }
 
 interface CashClosure {
@@ -100,6 +108,15 @@ interface CashClosure {
   closed_by: string | null;
   profiles: { full_name: string | null; email: string } | null;
   parking_lots: { name: string } | null;
+}
+
+function dateInputInBogota(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
 }
 
 export default function SuperAdminPage() {
@@ -239,9 +256,13 @@ export default function SuperAdminPage() {
     username: "",
     password: "",
     parkingLotId: "",
+    testMode: false,
+    testExpiresAt: "",
   });
   const [isCreatingAdmin, setIsCreatingAdmin] = useState(false);
   const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [testExpiryDrafts, setTestExpiryDrafts] = useState<Record<string, string>>({});
+  const [savingTestMode, setSavingTestMode] = useState<string | null>(null);
 
   const openDeleteModal = (id: string, name: string) => {
     setDeleteModal({ isOpen: true, id, name, isLoading: false });
@@ -738,6 +759,16 @@ export default function SuperAdminPage() {
       setIsCreatingAdmin(false);
       return;
     }
+    if (
+      newAdmin.testMode &&
+      !parkingLots.some(
+        (lot) => lot.id === newAdmin.parkingLotId && lot.is_demo,
+      )
+    ) {
+      setError("El modo de prueba solo puede vincularse al parqueadero de demostración.");
+      setIsCreatingAdmin(false);
+      return;
+    }
 
     const email = `${sanitizeInput(trimmedUsername).toLowerCase()}@parkingapp.local`;
 
@@ -767,17 +798,37 @@ export default function SuperAdminPage() {
       const result = await createUser(
         email.trim(),
         newAdmin.password,
-        "admin",
+        newAdmin.testMode ? "employee" : "admin",
         newAdmin.parkingLotId,
         undefined,
         token,
+        newAdmin.testMode
+          ? {
+              enabled: true,
+              expiresAt: newAdmin.testExpiresAt
+                ? new Date(
+                    `${newAdmin.testExpiresAt}T23:59:59.999-05:00`,
+                  ).toISOString()
+                : null,
+            }
+          : undefined,
       );
 
       if (!result.success) throw new Error(result.error || "Error al crear administrador");
 
-      setSuccess("Administrador creado exitosamente");
-      setNewAdmin({ username: "", password: "", parkingLotId: "" });
-      fetchAdmins();
+      setSuccess(
+        newAdmin.testMode
+          ? "Cuenta de prueba creada y limitada al parqueadero de demostración."
+          : "Administrador creado exitosamente",
+      );
+      setNewAdmin({
+        username: "",
+        password: "",
+        parkingLotId: "",
+        testMode: false,
+        testExpiresAt: "",
+      });
+      await Promise.all([fetchAdmins(), fetchEmployees()]);
       setTimeout(() => setSuccess(""), 3000);
     } catch (err: unknown) {
       const message = getErrorMessage(err) || "Error al crear usuario";
@@ -793,6 +844,45 @@ export default function SuperAdminPage() {
       }
     } finally {
       setIsCreatingAdmin(false);
+    }
+  };
+
+  const handleUpdateTestMode = async (
+    employeeId: string,
+    enabled: boolean,
+    expirationDate: string,
+  ) => {
+    setSavingTestMode(employeeId);
+    setError("");
+    setSuccess("");
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("No hay sesión activa.");
+
+      const expiresAt = enabled && expirationDate
+        ? new Date(`${expirationDate}T23:59:59.999-05:00`).toISOString()
+        : null;
+      const result = await setEmployeeTestMode(
+        employeeId,
+        enabled,
+        expiresAt,
+        session.access_token,
+      );
+      if (!result.success) throw new Error(result.error);
+
+      setSuccess(
+        enabled
+          ? "Modo de prueba actualizado."
+          : "Modo de prueba desactivado.",
+      );
+      await fetchEmployees();
+    } catch (error: unknown) {
+      setError("No se pudo actualizar el modo de prueba: " + getErrorMessage(error));
+    } finally {
+      setSavingTestMode(null);
     }
   };
 
@@ -1557,7 +1647,9 @@ export default function SuperAdminPage() {
                     <UserPlus size={24} />
                   </div>
                   <h2 className="text-xl font-extrabold text-slate-900 ">
-                    Crear Administrador
+                    {newAdmin.testMode
+                      ? "Crear cuenta de operario de prueba"
+                      : "Crear Administrador"}
                   </h2>
                 </div>
 
@@ -1577,13 +1669,58 @@ export default function SuperAdminPage() {
                       className="w-full p-3 border border-slate-200  rounded-3xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white "
                     >
                       <option value="">Seleccione un parqueadero</option>
-                      {parkingLots.map((lot) => (
+                      {parkingLots
+                        .filter((lot) => !newAdmin.testMode || lot.is_demo)
+                        .map((lot) => (
                         <option key={lot.id} value={lot.id}>
                           {lot.name} - {lot.address}
                         </option>
                       ))}
                     </select>
                   </div>
+                  <label className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                    <input
+                      type="checkbox"
+                      checked={newAdmin.testMode}
+                      onChange={(event) => {
+                        const enabled = event.target.checked;
+                        const demoLot = parkingLots.find((lot) => lot.is_demo);
+                        setNewAdmin({
+                          ...newAdmin,
+                          testMode: enabled,
+                          parkingLotId: enabled
+                            ? demoLot?.id || ""
+                            : newAdmin.parkingLotId,
+                        });
+                      }}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="block text-sm font-bold text-slate-900">
+                        Modo Prueba: Acceso total temporal
+                      </span>
+                      <span className="mt-1 block text-xs text-slate-600">
+                        Solo habilitado para una cuenta de operario asignada a un parqueadero de demostración.
+                      </span>
+                    </span>
+                  </label>
+                  {newAdmin.testMode && (
+                    <label className="block text-sm font-bold text-slate-700">
+                      Fecha de vencimiento (opcional)
+                      <input
+                        type="date"
+                        value={newAdmin.testExpiresAt}
+                      min={dateInputInBogota(new Date())}
+                        onChange={(event) =>
+                          setNewAdmin({
+                            ...newAdmin,
+                            testExpiresAt: event.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-3xl border border-slate-200 p-3 font-normal"
+                      />
+                    </label>
+                  )}
                   <div>
                     <label className="block text-sm font-bold text-slate-700  mb-1">
                       Usuario
@@ -1635,7 +1772,11 @@ export default function SuperAdminPage() {
                     ) : (
                       <UserPlus size={20} className="text-white" />
                     )}
-                    {isCreatingAdmin ? "Creando..." : "Crear Administrador"}
+                    {isCreatingAdmin
+                      ? "Creando..."
+                      : newAdmin.testMode
+                        ? "Crear cuenta de prueba"
+                        : "Crear Administrador"}
                   </button>
                 </form>
               </div>
@@ -1681,6 +1822,123 @@ export default function SuperAdminPage() {
                         </button>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white p-6 rounded-3xl shadow-md border border-slate-100 max-w-2xl mx-auto">
+                <h2 className="text-xl font-extrabold text-slate-900 mb-2">
+                  Cuentas de prueba
+                </h2>
+                <p className="text-sm text-slate-600 mb-5">
+                  Solo se muestran operarios vinculados al parqueadero de demostración.
+                </p>
+                {employees.filter((employee) =>
+                  parkingLots.some(
+                    (lot) =>
+                      lot.id === employee.parking_lot_id && lot.is_demo,
+                  ),
+                ).length === 0 ? (
+                  <p className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 py-8 text-center text-slate-600">
+                    No hay cuentas de demostración.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {employees
+                      .filter((employee) =>
+                        parkingLots.some(
+                          (lot) =>
+                            lot.id === employee.parking_lot_id && lot.is_demo,
+                        ),
+                      )
+                      .map((employee) => {
+                        const expiryValue =
+                          testExpiryDrafts[employee.id] ??
+                          (employee.test_mode_expires_at
+                            ? dateInputInBogota(employee.test_mode_expires_at)
+                            : "") ??
+                          "";
+                        const expired =
+                          employee.test_mode_expires_at &&
+                          new Date(employee.test_mode_expires_at).getTime() <=
+                            currentTime;
+                        const active =
+                          Boolean(employee.test_mode_enabled) && !expired;
+
+                        return (
+                          <div
+                            key={employee.id}
+                            className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="font-bold text-slate-900">
+                                  {employee.email}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {employee.parking_lots?.name}
+                                </p>
+                              </div>
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                  active
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {active ? "Acceso temporal activo" : "Acceso temporal inactivo"}
+                              </span>
+                            </div>
+                            <div className="mt-4 flex flex-wrap items-end gap-3">
+                              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(employee.test_mode_enabled)}
+                                  onChange={(event) =>
+                                    void handleUpdateTestMode(
+                                      employee.id,
+                                      event.target.checked,
+                                      expiryValue,
+                                    )
+                                  }
+                                />
+                                Modo Prueba: Acceso total temporal
+                              </label>
+                              <label className="min-w-48 flex-1 text-xs font-semibold text-slate-600">
+                                Vence (opcional)
+                                <input
+                                  type="date"
+                                  min={dateInputInBogota(new Date())}
+                                  value={expiryValue}
+                                  onChange={(event) =>
+                                    setTestExpiryDrafts((drafts) => ({
+                                      ...drafts,
+                                      [employee.id]: event.target.value,
+                                    }))
+                                  }
+                                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2"
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                disabled={savingTestMode === employee.id}
+                                onClick={() =>
+                                  void handleUpdateTestMode(
+                                    employee.id,
+                                    Boolean(employee.test_mode_enabled),
+                                    expiryValue,
+                                  )
+                                }
+                                className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                              >
+                                {savingTestMode === employee.id
+                                  ? "Guardando..."
+                                  : "Guardar"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 )}
               </div>

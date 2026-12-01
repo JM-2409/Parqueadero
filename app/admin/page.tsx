@@ -65,6 +65,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { sanitizeInput } from "@/lib/sanitize";
+import type { PricingSettings } from "@/lib/pricing";
 import {
   ResponsiveContainer,
   BarChart,
@@ -76,6 +77,7 @@ import {
 } from "recharts";
 
 import { Spinner } from "@/components/ui/Spinner";
+import { DemoViewSwitcher } from "@/components/ui/DemoViewSwitcher";
 import { SuccessMessage } from "@/components/ui/SuccessMessage";
 import { ImageCropper } from "@/components/ui/ImageCropper";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
@@ -188,6 +190,9 @@ export default function AdminPage() {
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [success, setSuccess] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
+  const [demoModeExpiresAt, setDemoModeExpiresAt] = useState<string | null>(null);
+  const [isDemoTestMode, setIsDemoTestMode] = useState(false);
+  const [demoModeExpiresAt, setDemoModeExpiresAt] = useState<string | null>(null);
 
   // Settings states
   const [capacity, setCapacity] = useState("");
@@ -206,6 +211,7 @@ export default function AdminPage() {
     requirePhoto?: boolean;
     auto_send_whatsapp?: boolean;
     printer?: PrinterSettings;
+    pricing?: PricingSettings;
   }>({
     autoPrint: false,
     confirmEntry: true,
@@ -213,6 +219,13 @@ export default function AdminPage() {
     requirePhoto: false,
     auto_send_whatsapp: false,
     printer: DEFAULT_PRINTER_SETTINGS,
+    pricing: {
+      pricing_mode: "fixed_shifts",
+      free_hours: 3,
+      block_hours: 12,
+      block_grace_variant: "recurring",
+      night_minimum_same_day: false,
+    },
   });
   const [showSqlAlert, setShowSqlAlert] = useState(false);
 
@@ -253,6 +266,15 @@ export default function AdminPage() {
         requirePhoto: data.settings?.requirePhoto ?? false,
         auto_send_whatsapp: data.settings?.auto_send_whatsapp ?? false,
         printer: resolvePrinterSettings(data.settings?.printer),
+        pricing: {
+          pricing_mode: data.settings?.pricing?.pricing_mode ?? "fixed_shifts",
+          free_hours: data.settings?.pricing?.free_hours ?? 3,
+          block_hours: data.settings?.pricing?.block_hours ?? 12,
+          block_grace_variant:
+            data.settings?.pricing?.block_grace_variant ?? "recurring",
+          night_minimum_same_day:
+            data.settings?.pricing?.night_minimum_same_day ?? false,
+        },
       });
     }
   }, []);
@@ -453,9 +475,19 @@ export default function AdminPage() {
         setLoading(false);
         return;
       }
-      if (profile?.role !== "admin") {
+      const demoModeActive =
+        profile?.role === "employee" &&
+        profile?.test_mode_enabled === true &&
+        profile?.parking_lots?.is_demo === true &&
+        (!profile?.test_mode_expires_at ||
+          new Date(profile.test_mode_expires_at).getTime() > Date.now());
+      if (profile?.role !== "admin" && !demoModeActive) {
         router.replace("/");
         return;
+      }
+      if (demoModeActive) {
+        setIsDemoTestMode(true);
+        setDemoModeExpiresAt(profile.test_mode_expires_at || null);
       }
 
       if (profile.parking_lots && profile.parking_lots.is_suspended) {
@@ -480,7 +512,14 @@ export default function AdminPage() {
       setError(`No se pudo verificar el acceso: ${getErrorMessage(err)}`);
       setLoading(false);
     }
-  }, [router, fetchParkingLot, fetchEmployees, fetchPendingDevicesCount]);
+  }, [
+    router,
+    fetchParkingLot,
+    fetchEmployees,
+    fetchPendingDevicesCount,
+    setDemoModeExpiresAt,
+    setIsDemoTestMode,
+  ]);
 
   const handleLogout = async () => {
     try {
@@ -861,6 +900,11 @@ export default function AdminPage() {
     <div className={styles.container}>
 
       {/* â”€â”€ Banner de alerta: nuevo dispositivo pendiente (Realtime) â”€â”€ */}
+      {isDemoTestMode && (
+        <div className="fixed right-6 top-4 z-[80] hidden md:block">
+          <DemoViewSwitcher expiresAt={demoModeExpiresAt} />
+        </div>
+      )}
       <AnimatePresence>
         {showDeviceAlert && pendingDevicesCount > 0 && (
           <motion.div
@@ -909,6 +953,7 @@ export default function AdminPage() {
           <span className="truncate">Panel Admin</span>
         </div>
         <div className="flex items-center gap-3">
+          {isDemoTestMode && <DemoViewSwitcher expiresAt={demoModeExpiresAt} />}
           <button
             onClick={() => handleTabChange("devices")}
             className="p-3 relative text-slate-500 hover:text-indigo-600 transition-colors"
@@ -1363,6 +1408,10 @@ export default function AdminPage() {
               <TariffSettings
                 parkingLotId={parkingLot.id}
                 allowedVehicles={allowedVehicles}
+                parkingSettings={parkingSettings}
+                onPricingSettingsChange={(pricing) =>
+                  setParkingSettings((previous) => ({ ...previous, pricing }))
+                }
               />
             </div>
           )}

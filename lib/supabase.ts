@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
 
 let supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
 if (supabaseUrl === "undefined" || supabaseUrl === "null") supabaseUrl = "";
@@ -17,7 +19,25 @@ export const isSupabaseConfigured =
   supabaseAnonKey.length > 0 &&
   supabaseAnonKey !== "placeholder_key";
 
+const nativeAuthStorage = Capacitor.isNativePlatform()
+  ? {
+      getItem: async (key: string) => {
+        const { value } = await Preferences.get({ key });
+        return value;
+      },
+      setItem: async (key: string, value: string) => {
+        await Preferences.set({ key, value });
+      },
+      removeItem: async (key: string) => {
+        await Preferences.remove({ key });
+      },
+    }
+  : undefined;
+
 export const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder_key'
+  supabaseUrl || "https://placeholder.supabase.co",
+  supabaseAnonKey || "placeholder_key",
+  nativeAuthStorage
+    ? { auth: { storage: nativeAuthStorage, persistSession: true, autoRefreshToken: true } }
+    : undefined,
 );

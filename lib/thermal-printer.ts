@@ -1,3 +1,5 @@
+import { getNativePrintMode, isNativePlatform, printEscPosOverBluetooth } from "@/lib/native-print-settings";
+
 export type PrinterMode = "rawbt" | "thermal_html" | "standard";
 export type PrinterConnectionType =
   | "rawbt"
@@ -706,6 +708,24 @@ export async function printThermalReceipt(
 ): Promise<void> {
   const cfg = resolvePrinterSettings(printer);
   const conn = cfg.connectionType || cfg.mode;
+
+  if (isNativePlatform()) {
+    const escPos = generateEscPosTicket(data, cfg);
+    if (getNativePrintMode() === "bluetooth") {
+      try {
+        await printEscPosOverBluetooth(escPos);
+        return;
+      } catch (error: unknown) {
+        console.error(
+          "Falló la impresión Bluetooth directa; se usará RawBT:",
+          error,
+        );
+      }
+    }
+
+    window.location.href = buildRawBtUrl(data, cfg);
+    return;
+  }
 
   if (conn === "standard") {
     window.print();

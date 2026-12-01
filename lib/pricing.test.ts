@@ -151,7 +151,7 @@ describe("calculateFee", () => {
   });
 
   // Pruebas de Shift Grace Period (Gabela de Turnos)
-  test("should apply shift grace period if user enters slightly before shift", () => {
+  test("should charge a complete turn when entering inside the shift grace period", () => {
     // Turno día empieza a las 06:00
     // Entra 05:45 (dentro del grace period de 15 min), sale a las 10:00.
     // Se debería ajustar la entrada a las 06:00
@@ -165,12 +165,11 @@ describe("calculateFee", () => {
     // Por defecto shift_grace_period_mins es 15
     const result = calculateFee(entryEarly, exitShift, rules);
 
-    // Como se ajusta a 06:00, el tiempo facturado es de 06:00 a 10:00 (4 horas)
-    // 4 horas = 4000
-    expect(result).toBe(4000);
+    // La entrada se ajusta al inicio del turno y nunca baja de la tarifa fija del día.
+    expect(result).toBe(5000);
   });
 
-  test("should apply shift grace period if user exits slightly after shift", () => {
+  test("should not add the next full turn when exiting inside the shift grace period", () => {
     // Turno de día termina (y noche empieza) a las 18:00.
     // Entra 15:00, sale 18:10 (dentro del grace period de 15 min de salida para noche).
     // Se debería ajustar la salida a las 18:00.
@@ -183,8 +182,110 @@ describe("calculateFee", () => {
     ];
     const result = calculateFee(entryShift, exitLate, rules);
 
-    // Se ajusta la salida a 18:00. Tiempo facturado de 15:00 a 18:00 (3 horas).
-    expect(result).toBe(3000);
+    // Se ajusta la salida a 18:00 y se factura únicamente el turno día.
+    expect(result).toBe(5000);
+  });
+
+  describe("esquemas de tarifas aislados", () => {
+    const shifts: TariffRule[] = [
+      { vehicle_type: "carros", rate_type: "dia", amount: 3000, start_time: "06:00", end_time: "18:00" },
+      { vehicle_type: "carros", rate_type: "noche", amount: 5000, start_time: "18:00" },
+    ];
+
+    test("cobra un turno día mínimo si entra y sale antes del cambio aunque aplique la gracia inicial", () => {
+      expect(
+        calculateFee(
+          new Date("2025-03-01T17:45:00-05:00"),
+          new Date("2025-03-01T17:59:00-05:00"),
+          shifts,
+          { entry_grace_period_mins: 15 },
+        ),
+      ).toBe(3000);
+    });
+
+    test("entrada en gabela que cruza el cambio cobra solo el turno nuevo", () => {
+      expect(
+        calculateFee(
+          new Date("2025-03-01T17:45:00-05:00"),
+          new Date("2025-03-01T18:10:00-05:00"),
+          shifts,
+        ),
+      ).toBe(5000);
+    });
+
+    test("la gabela de salida evita el nuevo turno hasta el minuto 15 y no fuera de los bordes", () => {
+      const entry = new Date("2025-03-01T18:00:00-05:00");
+      expect(
+        calculateFee(entry, new Date("2025-03-02T06:15:00-05:00"), shifts),
+      ).toBe(5000);
+      expect(
+        calculateFee(entry, new Date("2025-03-02T06:16:00-05:00"), shifts),
+      ).toBe(8000);
+      expect(
+        calculateFee(
+          new Date("2025-03-02T00:00:00-05:00"),
+          new Date("2025-03-02T01:00:00-05:00"),
+          shifts,
+        ),
+      ).toBe(5000);
+    });
+
+    test("cobra al menos un turno cuando el registro de salida tiene la misma hora de ingreso", () => {
+      const timestamp = new Date("2025-03-01T20:00:00-05:00");
+      expect(calculateFee(timestamp, timestamp, shifts)).toBe(5000);
+    });
+
+    test("aplica bloques de visitantes con gracia recurrente o única", () => {
+      const rules: TariffRule[] = [
+        { vehicle_type: "carros", rate_type: "bloque", amount: 5000 },
+      ];
+      const entry = new Date("2025-03-01T08:00:00-05:00");
+      const recurrent = { pricing_mode: "visitor_blocks" as const, free_hours: 3, block_hours: 12, block_grace_variant: "recurring" as const };
+      const entryOnly = { ...recurrent, block_grace_variant: "entry_only" as const };
+
+      expect(
+        calculateFee(entry, new Date("2025-03-01T11:00:00-05:00"), rules, recurrent),
+      ).toBe(0);
+      expect(
+        calculateFee(entry, new Date("2025-03-02T00:00:00-05:00"), rules, recurrent),
+      ).toBe(5000);
+      expect(
+        calculateFee(entry, new Date("2025-03-02T03:00:00-05:00"), rules, recurrent),
+      ).toBe(10000);
+      expect(
+        calculateFee(entry, new Date("2025-03-02T03:00:00-05:00"), rules, entryOnly),
+      ).toBe(10000);
+    });
+
+    test("tarifa de solo noche ignora el día y respeta el mínimo configurable", () => {
+      const settings = { pricing_mode: "night_only" as const };
+      const dayEntry = new Date("2025-03-01T10:00:00-05:00");
+      expect(
+        calculateFee(dayEntry, new Date("2025-03-01T17:00:00-05:00"), shifts, settings),
+      ).toBe(0);
+      expect(
+        calculateFee(dayEntry, new Date("2025-03-01T17:00:00-05:00"), shifts, {
+          ...settings,
+          night_minimum_same_day: true,
+        }),
+      ).toBe(5000);
+      expect(
+        calculateFee(
+          new Date("2025-03-01T17:00:00-05:00"),
+          new Date("2025-03-02T06:15:00-05:00"),
+          shifts,
+          settings,
+        ),
+      ).toBe(5000);
+      expect(
+        calculateFee(
+          new Date("2025-03-01T17:00:00-05:00"),
+          new Date("2025-03-03T08:00:00-05:00"),
+          shifts,
+          settings,
+        ),
+      ).toBe(10000);
+    });
   });
 
   describe("Tarifas Especiales por Placa", () => {

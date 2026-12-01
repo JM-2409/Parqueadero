@@ -34,7 +34,12 @@ import ExitConfirmModal from "./ExitConfirmModal";
 import Image from "next/image";
 import InspectionsTab from "./InspectionsTab";
 import CashMinorLegalization from "./CashMinorLegalization";
-import { calculateFee, formatDateKey } from "@/lib/pricing";
+import {
+  calculateFee,
+  formatDateKey,
+  resolveSessionPricing,
+  type TariffRule,
+} from "@/lib/pricing";
 import {
   printThermalReceipt,
   isAndroidDevice,
@@ -51,6 +56,8 @@ import { getErrorMessage } from "@/lib/error";
 import { cashFields, fetchCashSummary, fetchIsCashPaused } from "@/lib/cash";
 import { OccupancyGauge } from "@/components/ui/OccupancyGauge";
 import { useOfflineQueue } from "@/hooks/useOfflineQueue";
+import { DemoViewSwitcher } from "@/components/ui/DemoViewSwitcher";
+import NativePrinterSettings from "@/components/printers/NativePrinterSettings";
 
 // Validación segura de preferencias en localStorage
 const ALLOWED_PREF_KEYS = [
@@ -80,6 +87,23 @@ const setSecurePref = (key: string, value: boolean): void => {
     console.error("Error setting preference", e);
   }
 };
+
+function getSessionPricing(
+  session: { pricing_config_snapshot?: unknown; vehicles?: { type?: string } },
+  tariffs: TariffRule[],
+  parkingLot: any,
+) {
+  return resolveSessionPricing(
+    session.pricing_config_snapshot,
+    session.vehicles?.type || "",
+    tariffs,
+    {
+      entry_grace_period_mins: parkingLot?.entry_grace_period_mins,
+      shift_grace_period_mins: parkingLot?.shift_grace_period_mins,
+      ...(parkingLot?.settings?.pricing || {}),
+    },
+  );
+}
 
 export default function EmployeePage() {
   const router = useRouter();
@@ -907,6 +931,16 @@ export default function EmployeePage() {
             entry_employee_name: shiftName,
             extra_data: sanitizedExtraData,
             receipt_number: receiptNumber,
+            pricing_config_snapshot: {
+              version: 1,
+              vehicle_type: type,
+              rules: tariffs.filter((rule) => rule.vehicle_type === type),
+              settings: {
+                ...parkingLot.settings?.pricing,
+                entry_grace_period_mins: parkingLot.entry_grace_period_mins,
+                shift_grace_period_mins: parkingLot.shift_grace_period_mins,
+              },
+            },
           },
         ]);
 
@@ -1014,8 +1048,10 @@ export default function EmployeePage() {
     const vehicle = getSessionVehicle(sessionToExit);
     const entryTime = new Date(sessionToExit.entry_time);
     const exitTime = new Date();
-    const rules = tariffs.filter(
-      (t) => t.vehicle_type === vehicle.type,
+    const { rules, settings: sessionPricingSettings } = getSessionPricing(
+      sessionToExit,
+      tariffs,
+      parkingLot,
     );
 
     const { data: subscriber } = await supabase
@@ -1057,10 +1093,7 @@ export default function EmployeePage() {
         entryTime,
         exitTime,
         rules,
-        {
-          entry_grace_period_mins: parkingLot.entry_grace_period_mins,
-          shift_grace_period_mins: parkingLot.shift_grace_period_mins,
-        },
+        sessionPricingSettings,
         vehicleSpecialTariffs,
         pastPaidDates,
       );
@@ -1483,6 +1516,12 @@ export default function EmployeePage() {
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 relative">
         <div className="max-w-7xl mx-auto w-full px-3 py-4 sm:p-5 lg:p-6 pb-24 md:pb-8">
+          {profile?.test_mode_enabled === true &&
+            parkingLot?.is_demo === true && (
+              <div className="mb-4 flex justify-end">
+                <DemoViewSwitcher expiresAt={profile.test_mode_expires_at} />
+              </div>
+            )}
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-3xl flex items-center gap-3">
               <X size={20} className="flex-shrink-0" />
@@ -2012,17 +2051,8 @@ export default function EmployeePage() {
                                       : calculateFee(
                                           new Date(session.entry_time),
                                           new Date(),
-                                          tariffs.filter(
-                                            (t) =>
-                                              t.vehicle_type ===
-                                              session.vehicles.type,
-                                          ),
-                                          {
-                                            entry_grace_period_mins:
-                                              parkingLot.entry_grace_period_mins,
-                                            shift_grace_period_mins:
-                                              parkingLot.shift_grace_period_mins,
-                                          },
+                                          getSessionPricing(session, tariffs, parkingLot).rules,
+                                          getSessionPricing(session, tariffs, parkingLot).settings,
                                           specialTariffs.filter(
                                             (st) => st.plate === session.vehicles.plate.toUpperCase()
                                           ),
@@ -2368,19 +2398,16 @@ export default function EmployeePage() {
                       const sessionId = viewingSession.id;
                       setViewingSession(null);
                       setExitPlate(sessionId);
+                      const sessionPricing = getSessionPricing(
+                        viewingSession,
+                        tariffs,
+                        parkingLot,
+                      );
                       const currentFee = calculateFee(
                         new Date(viewingSession.entry_time),
                         new Date(),
-                        tariffs.filter(
-                          (t) =>
-                            t.vehicle_type === viewingSession.vehicles.type,
-                        ),
-                        {
-                          entry_grace_period_mins:
-                            parkingLot.entry_grace_period_mins,
-                          shift_grace_period_mins:
-                            parkingLot.shift_grace_period_mins,
-                        },
+                        sessionPricing.rules,
+                        sessionPricing.settings,
                       ).toString();
                       setFee(currentFee);
                     }}
@@ -2450,7 +2477,7 @@ export default function EmployeePage() {
           )}
           {showPreferences && (
             <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <div className="bg-white rounded-3xl w-full max-w-md max-h-[85dvh] shadow-2xl overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
                 <div className="bg-slate-50 border-b border-slate-200 text-slate-900 p-5 flex justify-between items-center">
                   <h3 className="font-bold text-lg flex items-center gap-3 text-slate-900">
                     <Menu size={20} />
@@ -2485,6 +2512,7 @@ export default function EmployeePage() {
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-700"></div>
                     </label>
                   </div>
+                  <NativePrinterSettings />
                 </div>
                 <div className="p-4 bg-slate-50 border-t border-slate-200">
                   <button

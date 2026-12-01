@@ -12,7 +12,7 @@ import {
   Tag,
   FileText,
 } from "lucide-react";
-import { calculateFee } from "@/lib/pricing";
+import { calculateFee, resolveSessionPricing } from "@/lib/pricing";
 import { withNormalizedVehicle } from "@/lib/utils";
 import ReceiptModal from "./ReceiptModal";
 
@@ -41,6 +41,7 @@ interface ParkingSession {
   entry_employee_name?: string;
   exit_employee_name?: string;
   extra_data?: Record<string, any>;
+  pricing_config_snapshot?: unknown;
   vehicles: Vehicle;
 }
 
@@ -209,21 +210,22 @@ export default function EmployeeHistory({
             <tbody className="divide-y divide-slate-100">
               {sessions.map((session: ParkingSession) => {
                 const isCompleted = session.status === "completed";
-                const rules =
-                  tariffs?.filter(
-                    (t) => t.vehicle_type === session.vehicles?.type,
-                  ) || [];
+                const pricing = resolveSessionPricing(
+                  session.pricing_config_snapshot,
+                  session.vehicles?.type || "",
+                  tariffs || [],
+                  {
+                    entry_grace_period_mins: parkingLot.entry_grace_period_mins,
+                    shift_grace_period_mins: parkingLot.shift_grace_period_mins,
+                    ...(parkingLot.settings?.pricing || {}),
+                  },
+                );
                 const currentFee = !isCompleted
                   ? calculateFee(
                       new Date(session.entry_time),
                       new Date(),
-                      rules,
-                      {
-                        entry_grace_period_mins:
-                          parkingLot.entry_grace_period_mins,
-                        shift_grace_period_mins:
-                          parkingLot.shift_grace_period_mins,
-                      },
+                      pricing.rules,
+                      pricing.settings,
                     )
                   : 0;
 

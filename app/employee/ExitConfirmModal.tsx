@@ -11,7 +11,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { calculateFee } from "@/lib/pricing";
+import { calculateFee, resolveSessionPricing } from "@/lib/pricing";
 import { formatElapsedDuration, getSessionVehicle } from "@/lib/utils";
 
 type ExitConfirmModalProps = {
@@ -61,14 +61,21 @@ export default function ExitConfirmModal({
 
   const fee = useMemo(() => {
     if (isSubscriber) return 0;
-    return calculateFee(
-      new Date(session.entry_time),
-      now,
-      tariffs.filter((t) => t.vehicle_type === vehicle.type),
+    const pricing = resolveSessionPricing(
+      session.pricing_config_snapshot,
+      vehicle.type,
+      tariffs,
       {
         entry_grace_period_mins: parkingLot?.entry_grace_period_mins,
         shift_grace_period_mins: parkingLot?.shift_grace_period_mins,
+        ...(parkingLot?.settings?.pricing || {}),
       },
+    );
+    return calculateFee(
+      new Date(session.entry_time),
+      now,
+      pricing.rules,
+      pricing.settings,
       specialTariffs.filter(
         (st) => st.plate === vehicle.plate.toUpperCase(),
       ),
@@ -77,8 +84,10 @@ export default function ExitConfirmModal({
     isSubscriber,
     now,
     parkingLot?.entry_grace_period_mins,
+    parkingLot?.settings?.pricing,
     parkingLot?.shift_grace_period_mins,
     session.entry_time,
+    session.pricing_config_snapshot,
     specialTariffs,
     tariffs,
     vehicle.plate,

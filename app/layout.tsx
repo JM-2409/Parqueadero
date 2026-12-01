@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { ConnectionBanner } from "@/components/ui/ConnectionBanner";
+import { NativeAppGuard } from "@/components/ui/NativeAppGuard";
 import { VersionIndicator } from "@/components/ui/VersionIndicator";
 import { GoogleAnalytics } from "@next/third-parties/google";
 
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         style={{ fontFamily: "var(--font-poppins), sans-serif" }}
       >
         <ConnectionBanner />
-        {children}
+        <NativeAppGuard>{children}</NativeAppGuard>
         <VersionIndicator />
         {googleAnalyticsId && <GoogleAnalytics gaId={googleAnalyticsId} />}
       </body>

@@ -30,6 +30,31 @@ const supabaseAdmin = createClient(
   },
 );
 
+export interface TestModeOptions {
+  enabled: boolean;
+  expiresAt?: string | null;
+}
+
+function parseTestModeExpiry(value?: string | null): string | null {
+  if (!value) return null;
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
+    throw new Error("La fecha de vencimiento debe ser futura y válida.");
+  }
+  return parsedDate.toISOString();
+}
+
+async function isDemoParkingLot(parkingLotId: string | null): Promise<boolean> {
+  if (!parkingLotId) return false;
+  const { data, error } = await supabaseAdmin
+    .from("parking_lots")
+    .select("id, is_demo")
+    .eq("id", parkingLotId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.is_demo === true;
+}
+
 export async function createUser(
   email: string,
   password: string,
@@ -37,6 +62,7 @@ export async function createUser(
   parkingLotId: string | null,
   customRoleId?: string,
   token?: string,
+  testMode?: TestModeOptions,
 ) {
   if (!supabaseUrl || !supabaseServiceKey) {
     return {
@@ -101,6 +127,22 @@ export async function createUser(
         };
       }
 
+      if (testMode?.enabled) {
+        if (profile.role !== "superadmin") {
+          return {
+            success: false,
+            error: "Solo el dueño puede activar el modo de prueba.",
+          };
+        }
+        if (role !== "employee" || !(await isDemoParkingLot(parkingLotId))) {
+          return {
+            success: false,
+            error: "El modo de prueba requiere un operario asignado a un parqueadero de demostración.",
+          };
+        }
+        parseTestModeExpiry(testMode.expiresAt);
+      }
+
       if (profile.role === "admin") {
         if (profile.parking_lot_id !== parkingLotId) {
           return {
@@ -149,6 +191,12 @@ export async function createUser(
     if (customRoleId) {
       profilePayload.custom_role_id = customRoleId;
     }
+    if (testMode?.enabled) {
+      profilePayload.test_mode_enabled = true;
+      profilePayload.test_mode_expires_at = parseTestModeExpiry(
+        testMode.expiresAt,
+      );
+    }
 
     const { error: profileError } = await supabaseAdmin
       .from("profiles")
@@ -161,6 +209,75 @@ export async function createUser(
     }
 
     return { success: true, user: authData.user };
+  } catch (error: unknown) {
+    return { success: false, error: getErrorMessage(error) };
+  }
+}
+
+export async function setEmployeeTestMode(
+  userId: string,
+  enabled: boolean,
+  expiresAt: string | null,
+  token: string,
+) {
+  if (!supabaseUrl || !supabaseServiceKey) {
+    return {
+      success: false,
+      error: "Faltan las variables de entorno de Supabase (URL o Service Role Key) en el servidor.",
+    };
+  }
+
+  try {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseAdmin.auth.getUser(token);
+    if (authError || !user) {
+      return { success: false, error: "Token inválido o expirado." };
+    }
+
+    const { data: caller, error: callerError } = await supabaseAdmin
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    if (callerError || caller?.role !== "superadmin") {
+      return {
+        success: false,
+        error: "Solo el dueño puede modificar el modo de prueba.",
+      };
+    }
+
+    const { data: target, error: targetError } = await supabaseAdmin
+      .from("profiles")
+      .select("role, parking_lot_id")
+      .eq("id", userId)
+      .single();
+    if (targetError || target?.role !== "employee") {
+      return {
+        success: false,
+        error: "El modo de prueba solo puede asignarse a cuentas de operario.",
+      };
+    }
+
+    const expiration = enabled ? parseTestModeExpiry(expiresAt) : null;
+    if (enabled && !(await isDemoParkingLot(target.parking_lot_id))) {
+      return {
+        success: false,
+        error: "La cuenta debe estar vinculada a un parqueadero de demostración.",
+      };
+    }
+
+    const { error: updateError } = await supabaseAdmin
+      .from("profiles")
+      .update({
+        test_mode_enabled: enabled,
+        test_mode_expires_at: expiration,
+      })
+      .eq("id", userId);
+    if (updateError) throw updateError;
+
+    return { success: true };
   } catch (error: unknown) {
     return { success: false, error: getErrorMessage(error) };
   }

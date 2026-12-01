@@ -9,6 +9,36 @@ export interface TariffRule {
 export interface PricingSettings {
   entry_grace_period_mins?: number;
   shift_grace_period_mins?: number;
+  pricing_mode?: "fixed_shifts" | "visitor_blocks" | "night_only";
+  free_hours?: number;
+  block_hours?: number;
+  block_grace_variant?: "recurring" | "entry_only";
+  night_minimum_same_day?: boolean;
+}
+
+export interface PricingSnapshot {
+  version: 1;
+  vehicle_type: string;
+  rules: TariffRule[];
+  settings: PricingSettings;
+}
+
+export function resolveSessionPricing(
+  snapshot: unknown,
+  vehicleType: string,
+  tariffs: TariffRule[],
+  fallbackSettings: PricingSettings,
+): { rules: TariffRule[]; settings: PricingSettings } {
+  const saved = snapshot as Partial<PricingSnapshot> | null | undefined;
+  return {
+    rules: Array.isArray(saved?.rules)
+      ? saved.rules
+      : tariffs.filter((rule) => rule.vehicle_type === vehicleType),
+    settings: {
+      ...fallbackSettings,
+      ...(saved?.settings || {}),
+    },
+  };
 }
 
 export interface SpecialTariff {
@@ -88,6 +118,205 @@ function getParkingTimestamp(
   }
 
   return timestamp;
+}
+
+interface ShiftBoundaries {
+  dayStartHour: number;
+  dayStartMin: number;
+  nightStartHour: number;
+  nightStartMin: number;
+}
+
+function getShiftBoundaries(rules: TariffRule[]): ShiftBoundaries {
+  const ruleDia = rules.find((rule) => rule.rate_type === "dia");
+  const ruleNoche = rules.find((rule) => rule.rate_type === "noche");
+  const parseTime = (value: string | null | undefined, fallbackHour: number) => {
+    if (!value) return { hour: fallbackHour, minute: 0 };
+    const [hour, minute] = value.split(":").map(Number);
+    return {
+      hour: Number.isFinite(hour) ? hour : fallbackHour,
+      minute: Number.isFinite(minute) ? minute : 0,
+    };
+  };
+  const day = parseTime(ruleDia?.start_time, 6);
+  const night = parseTime(ruleNoche?.start_time ?? ruleDia?.end_time, 18);
+
+  return {
+    dayStartHour: day.hour,
+    dayStartMin: day.minute,
+    nightStartHour: night.hour,
+    nightStartMin: night.minute,
+  };
+}
+
+function getNextShiftBoundary(timestamp: number, shifts: ShiftBoundaries): number {
+  const date = getParkingDateParts(timestamp);
+  const candidates = [
+    getParkingTimestamp(date, shifts.dayStartHour, shifts.dayStartMin),
+    getParkingTimestamp(date, shifts.nightStartHour, shifts.nightStartMin),
+    getParkingTimestamp(addCalendarDays(date, 1), shifts.dayStartHour, shifts.dayStartMin),
+    getParkingTimestamp(addCalendarDays(date, 1), shifts.nightStartHour, shifts.nightStartMin),
+  ];
+  return Math.min(...candidates.filter((candidate) => candidate > timestamp));
+}
+
+function getPreviousShiftBoundary(timestamp: number, shifts: ShiftBoundaries): number {
+  const date = getParkingDateParts(timestamp);
+  const candidates = [
+    getParkingTimestamp(date, shifts.dayStartHour, shifts.dayStartMin),
+    getParkingTimestamp(date, shifts.nightStartHour, shifts.nightStartMin),
+    getParkingTimestamp(addCalendarDays(date, -1), shifts.dayStartHour, shifts.dayStartMin),
+    getParkingTimestamp(addCalendarDays(date, -1), shifts.nightStartHour, shifts.nightStartMin),
+  ];
+  return Math.max(...candidates.filter((candidate) => candidate <= timestamp));
+}
+
+function getShiftRate(timestamp: number, rules: TariffRule[], shifts: ShiftBoundaries) {
+  const date = getParkingDateParts(timestamp);
+  const dayStart = getParkingTimestamp(date, shifts.dayStartHour, shifts.dayStartMin);
+  const nightStart = getParkingTimestamp(date, shifts.nightStartHour, shifts.nightStartMin);
+  const isDay = timestamp >= dayStart && timestamp < nightStart;
+  const rate = rules.find((rule) => rule.rate_type === (isDay ? "dia" : "noche"));
+  return rate?.amount;
+}
+
+export function calculateFixedShiftFee(
+  entryTime: Date,
+  exitTime: Date,
+  rules: TariffRule[],
+  settings?: PricingSettings,
+): number {
+  const shiftRules = rules.filter(
+    (rule) => rule.rate_type === "dia" || rule.rate_type === "noche",
+  );
+  if (shiftRules.length === 0 || exitTime.getTime() < entryTime.getTime()) return 0;
+
+  const shifts = getShiftBoundaries(shiftRules);
+  const graceMs = Math.max(0, settings?.shift_grace_period_mins ?? 15) * 60000;
+  let startMs = entryTime.getTime();
+  let endMs = exitTime.getTime();
+  if (endMs === startMs) {
+    return getShiftRate(startMs, shiftRules, shifts) ?? 0;
+  }
+
+  const nextBoundary = getNextShiftBoundary(startMs, shifts);
+  if (
+    graceMs > 0 &&
+    nextBoundary - startMs <= graceMs &&
+    endMs >= nextBoundary
+  ) {
+    startMs = nextBoundary;
+  }
+
+  const previousBoundary = getPreviousShiftBoundary(endMs, shifts);
+  if (
+    graceMs > 0 &&
+    endMs - previousBoundary > 0 &&
+    endMs - previousBoundary <= graceMs &&
+    entryTime.getTime() < previousBoundary
+  ) {
+    endMs = previousBoundary;
+  }
+
+  if (endMs <= startMs) {
+    return getShiftRate(startMs, shiftRules, shifts) ?? 0;
+  }
+
+  let total = 0;
+  let current = startMs;
+  let iterations = 0;
+  while (current < endMs && iterations < 365 * 3) {
+    iterations++;
+    const rate = getShiftRate(current, shiftRules, shifts);
+    if (rate !== undefined) total += rate;
+    current = Math.min(endMs, getNextShiftBoundary(current, shifts));
+  }
+  return total;
+}
+
+export function calculateVisitorBlocksFee(
+  entryTime: Date,
+  exitTime: Date,
+  rules: TariffRule[],
+  settings: PricingSettings = {},
+): number {
+  const durationMs = exitTime.getTime() - entryTime.getTime();
+  const blockRate = rules.find(
+    (rule) => rule.rate_type === "bloque" || rule.rate_type === "bloque_12h",
+  )?.amount;
+  if (durationMs <= 0 || blockRate === undefined) return 0;
+
+  const freeMs = Math.max(0, settings.free_hours ?? 3) * 60 * 60 * 1000;
+  const blockMs = Math.max(1, settings.block_hours ?? 12) * 60 * 60 * 1000;
+  const billableMs = Math.max(0, durationMs - freeMs);
+  if (billableMs === 0) return 0;
+
+  if (settings.block_grace_variant !== "recurring") {
+    return Math.ceil(billableMs / blockMs) * blockRate;
+  }
+
+  const cycleMs = freeMs + blockMs;
+  let remainingMs = durationMs;
+  let total = 0;
+  let iterations = 0;
+  while (remainingMs > freeMs && iterations < 365 * 3) {
+    iterations++;
+    const cycleDuration = Math.min(remainingMs, cycleMs);
+    const paidInCycle = Math.max(0, cycleDuration - freeMs);
+    total += Math.ceil(paidInCycle / blockMs) * blockRate;
+    remainingMs -= cycleMs;
+  }
+  return total;
+}
+
+export function calculateNightOnlyFee(
+  entryTime: Date,
+  exitTime: Date,
+  rules: TariffRule[],
+  settings: PricingSettings = {},
+): number {
+  const entryMs = entryTime.getTime();
+  const exitMs = exitTime.getTime();
+  const nightRate = rules.find((rule) => rule.rate_type === "noche")?.amount;
+  if (exitMs < entryMs || nightRate === undefined) return 0;
+
+  const shifts = getShiftBoundaries(rules);
+  let nights = 0;
+  let currentDate = addCalendarDays(getParkingDateParts(entryMs), -1);
+  let iterations = 0;
+
+  while (iterations < 365 * 3) {
+    iterations++;
+    const nightStart = getParkingTimestamp(
+      currentDate,
+      shifts.nightStartHour,
+      shifts.nightStartMin,
+    );
+    const nightEnd = getParkingTimestamp(
+      addCalendarDays(currentDate, 1),
+      shifts.dayStartHour,
+      shifts.dayStartMin,
+    );
+    if (nightStart >= exitMs) break;
+    if (entryMs < nightEnd && exitMs > nightStart) nights++;
+    currentDate = addCalendarDays(currentDate, 1);
+  }
+
+  if (
+    nights === 0 &&
+    settings.night_minimum_same_day &&
+    formatDateKey(entryTime) === formatDateKey(exitTime)
+  ) {
+    const entryParts = getParkingDateParts(entryMs);
+    const dayEnd = getParkingTimestamp(
+      entryParts,
+      shifts.nightStartHour,
+      shifts.nightStartMin,
+    );
+    if (entryMs < dayEnd && exitMs < dayEnd) nights = 1;
+  }
+
+  return nights * nightRate;
 }
 
 function calculateIntervalCost(startMs: number, endMs: number, rules: TariffRule[]): number {
@@ -204,11 +433,22 @@ export function calculateFee(
   specialTariffs?: SpecialTariff[],
   pastPaidDates?: string[]
 ): number {
-  let entryMs = entryTime.getTime();
-  let exitMs = exitTime.getTime();
-  let durationMs = exitMs - entryMs;
+  const entryMs = entryTime.getTime();
+  const exitMs = exitTime.getTime();
+  const durationMs = exitMs - entryMs;
 
-  if (durationMs <= 0) return 0;
+  if (exitMs < entryMs) return 0;
+  if (!Array.isArray(rules)) return 0;
+
+  if (settings?.pricing_mode === "visitor_blocks") {
+    return calculateVisitorBlocksFee(entryTime, exitTime, rules, settings);
+  }
+  if (settings?.pricing_mode === "night_only") {
+    return calculateNightOnlyFee(entryTime, exitTime, rules, settings);
+  }
+  if (durationMs === 0) {
+    return calculateFixedShiftFee(entryTime, exitTime, rules, settings);
+  }
 
   // Check if there is an active matching special tariff for this plate
   if (specialTariffs && specialTariffs.length > 0) {
@@ -273,87 +513,25 @@ export function calculateFee(
     }
   }
 
-  if (!rules || !Array.isArray(rules) || rules.length === 0) return 0;
+  if (rules.length === 0) return 0;
+
+  const hasDayShift = rules.some((rule) => rule.rate_type === "dia");
+  const hasNightShift = rules.some((rule) => rule.rate_type === "noche");
+  if (
+    settings?.pricing_mode === "fixed_shifts" ||
+    (hasDayShift && hasNightShift)
+  ) {
+    return calculateFixedShiftFee(entryTime, exitTime, rules, settings);
+  }
 
   // Use provided settings or defaults
-  const entryGraceMins = settings?.entry_grace_period_mins !== undefined ? settings.entry_grace_period_mins : 0;
-  const shiftGraceMins = settings?.shift_grace_period_mins !== undefined ? settings.shift_grace_period_mins : 15;
-
+  const entryGraceMins =
+    settings?.entry_grace_period_mins !== undefined
+      ? settings.entry_grace_period_mins
+      : 0;
   // 1. Gabela inicial (grace period entry) (ej. si sale antes de 15 min, paga 0)
   const entryGraceMs = Math.max(0, entryGraceMins * 60000);
   if (durationMs <= entryGraceMs && entryGraceMs > 0) return 0;
-
-  // 2. Shift adjustments (gabela turnos) (ej., entra 05:45 (shift a las 06:00), se ajusta a las 06:00)
-  // And si sale 06:15, se ajusta a las 06:00
-  const shiftGraceMs = Math.max(0, shiftGraceMins * 60000);
-  
-  if (shiftGraceMs > 0) {
-    const ruleDia = rules.find(r => r.rate_type === 'dia');
-    const ruleNoche = rules.find(r => r.rate_type === 'noche');
-
-    let dayStartHour = 6, dayStartMin = 0;
-    let nightStartHour = 18, nightStartMin = 0;
-
-    if (ruleDia?.start_time) {
-      const [h, m] = ruleDia.start_time.split(':');
-      dayStartHour = parseInt(h, 10) || 6;
-      dayStartMin = parseInt(m, 10) || 0;
-    }
-    if (ruleNoche?.start_time) {
-      const [h, m] = ruleNoche.start_time.split(':');
-      nightStartHour = parseInt(h, 10) || 18;
-      nightStartMin = parseInt(m, 10) || 0;
-    } else if (ruleDia?.end_time) {
-      const [h, m] = ruleDia.end_time.split(':');
-      nightStartHour = parseInt(h, 10) || 18;
-      nightStartMin = parseInt(m, 10) || 0;
-    }
-
-    const checkAndAdjustEntryToShift = (
-      baseDate: Pick<ParkingDateParts, "year" | "month" | "day">,
-      targetHour: number,
-      targetMin: number
-    ) => {
-      const shiftTimestamp = getParkingTimestamp(baseDate, targetHour, targetMin);
-      const diff = shiftTimestamp - entryMs;
-      // If entry was BEFORE shift starts (within grace period), and exit is AFTER shift starts
-      if (diff > 0 && diff <= shiftGraceMs && exitMs >= shiftTimestamp) {
-        entryMs = shiftTimestamp;
-      }
-    };
-
-    const checkAndAdjustExitToShift = (
-      baseDate: Pick<ParkingDateParts, "year" | "month" | "day">,
-      targetHour: number,
-      targetMin: number
-    ) => {
-      const shiftTimestamp = getParkingTimestamp(baseDate, targetHour, targetMin);
-      const diff = exitMs - shiftTimestamp;
-      // If exit was AFTER shift ends (within grace period), and entry is explicitly BEFORE shift ends
-      if (diff > 0 && diff <= shiftGraceMs && entryMs < shiftTimestamp) {
-        exitMs = shiftTimestamp;
-      }
-    };
-
-    // Check yesterday, today, and tomorrow for shifts relative to entry/exit
-    for (let offset = -1; offset <= 1; offset++) {
-      const tempEntryDate = addCalendarDays(getParkingDateParts(entryMs), offset);
-      checkAndAdjustEntryToShift(tempEntryDate, dayStartHour, dayStartMin);
-      checkAndAdjustEntryToShift(tempEntryDate, nightStartHour, nightStartMin);
-      
-      const tempExitDate = addCalendarDays(getParkingDateParts(exitMs), offset);
-      checkAndAdjustExitToShift(tempExitDate, dayStartHour, dayStartMin);
-      checkAndAdjustExitToShift(tempExitDate, nightStartHour, nightStartMin);
-    }
-    
-    // Safety check in case adjustments flip entry and exit
-    if (entryMs >= exitMs) {
-      exitMs = entryMs + 60000; // Adds 1 minute to trigger the new shift's base rate
-    }
-  }
-
-  // Update duration after adjustments
-  durationMs = exitMs - entryMs;
 
   const block12h = rules.find(r => r.rate_type === 'bloque_12h')?.amount;
 

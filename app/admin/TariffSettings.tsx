@@ -12,15 +12,21 @@ import {
   Clock,
   Calendar,
   CheckCircle2,
+  Save,
 } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
+import type { PricingSettings } from "@/lib/pricing";
 
 export default function TariffSettings({
   parkingLotId,
   allowedVehicles,
+  parkingSettings,
+  onPricingSettingsChange,
 }: {
   parkingLotId: string;
   allowedVehicles: string[];
+  parkingSettings: Record<string, unknown>;
+  onPricingSettingsChange: (settings: PricingSettings) => void;
 }) {
   const [tariffs, setTariffs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +42,18 @@ export default function TariffSettings({
   const [isAdding, setIsAdding] = useState(false);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [savingPricing, setSavingPricing] = useState(false);
+  const [pricingMessage, setPricingMessage] = useState("");
+  const [pricingConfig, setPricingConfig] = useState<PricingSettings>(() => {
+    const saved = parkingSettings.pricing as PricingSettings | undefined;
+    return {
+      pricing_mode: saved?.pricing_mode || "fixed_shifts",
+      free_hours: saved?.free_hours ?? 3,
+      block_hours: saved?.block_hours ?? 12,
+      block_grace_variant: saved?.block_grace_variant || "recurring",
+      night_minimum_same_day: saved?.night_minimum_same_day ?? false,
+    };
+  });
 
   const fetchTariffs = useCallback(async () => {
     setLoading(true);
@@ -155,6 +173,28 @@ export default function TariffSettings({
     setTimeout(() => setSuccess(""), 3000);
   };
 
+  const savePricingSettings = async () => {
+    setSavingPricing(true);
+    setPricingMessage("");
+    const updatedSettings = {
+      ...parkingSettings,
+      pricing: pricingConfig,
+    };
+    const { error } = await supabase
+      .from("parking_lots")
+      .update({ settings: updatedSettings })
+      .eq("id", parkingLotId);
+
+    if (error) {
+      console.error("Error al guardar la configuración tarifaria:", error);
+      setPricingMessage("No se pudo guardar la configuración: " + error.message);
+    } else {
+      onPricingSettingsChange(pricingConfig);
+      setPricingMessage("Configuración tarifaria guardada.");
+    }
+    setSavingPricing(false);
+  };
+
   const RATE_LABELS: Record<string, string> = {
     dia: "Día (Turno)",
     noche: "Noche (Turno)",
@@ -162,6 +202,7 @@ export default function TariffSettings({
     minuto: "Por Minuto",
     segundo: "Por Segundo",
     mes: "Mensualidad",
+    bloque: "Bloque configurable",
     bloque_12h: "Bloque (12h)",
   };
 
@@ -203,6 +244,119 @@ export default function TariffSettings({
           <p className="text-sm font-bold">{success}</p>
         </div>
       )}
+
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900">Esquema de cobro</h3>
+          <p className="text-sm text-slate-500">
+            La configuración elegida se guarda en cada ingreso y no cambia los vehículos que ya están dentro.
+          </p>
+        </div>
+        <label className="block text-sm font-semibold text-slate-700">
+          Modo tarifario
+          <select
+            value={pricingConfig.pricing_mode || "fixed_shifts"}
+            onChange={(event) =>
+              setPricingConfig({
+                ...pricingConfig,
+                pricing_mode: event.target.value as PricingSettings["pricing_mode"],
+              })
+            }
+            className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+          >
+            <option value="fixed_shifts">Turnos fijos (día y noche)</option>
+            <option value="visitor_blocks">Visitantes por bloques con horas gratis</option>
+            <option value="night_only">Solo noches</option>
+          </select>
+        </label>
+
+        {pricingConfig.pricing_mode === "visitor_blocks" && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="text-sm font-semibold text-slate-700">
+              Horas gratis
+              <input
+                type="number"
+                min="0"
+                value={pricingConfig.free_hours ?? 3}
+                onChange={(event) =>
+                  setPricingConfig({
+                    ...pricingConfig,
+                    free_hours: Math.max(0, Number(event.target.value) || 0),
+                  })
+                }
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Horas por bloque
+              <input
+                type="number"
+                min="1"
+                value={pricingConfig.block_hours ?? 12}
+                onChange={(event) =>
+                  setPricingConfig({
+                    ...pricingConfig,
+                    block_hours: Math.max(1, Number(event.target.value) || 1),
+                  })
+                }
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Aplicación de la gracia
+              <select
+                value={pricingConfig.block_grace_variant || "recurring"}
+                onChange={(event) =>
+                  setPricingConfig({
+                    ...pricingConfig,
+                    block_grace_variant: event.target.value as PricingSettings["block_grace_variant"],
+                  })
+                }
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+              >
+                <option value="recurring">Recurrente en cada ciclo</option>
+                <option value="entry_only">Una sola vez al ingreso</option>
+              </select>
+            </label>
+            <p className="text-xs text-slate-500 sm:col-span-3">
+              Agrega una tarifa «Bloque configurable» por cada tipo de vehículo habilitado para fijar su valor.
+            </p>
+          </div>
+        )}
+
+        {pricingConfig.pricing_mode === "night_only" && (
+          <label className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={pricingConfig.night_minimum_same_day ?? false}
+              onChange={(event) =>
+                setPricingConfig({
+                  ...pricingConfig,
+                  night_minimum_same_day: event.target.checked,
+                })
+              }
+              className="mt-1"
+            />
+            <span>
+              Cobrar 1 noche mínima si entra y da salida el mismo día antes de las 6:00 PM.
+              Configura también una tarifa «Noche» para cada vehículo habilitado.
+            </span>
+          </label>
+        )}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            onClick={savePricingSettings}
+            disabled={savingPricing}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 font-bold text-white disabled:opacity-60"
+          >
+            {savingPricing ? <Spinner size={18} className="text-white" /> : <Save size={18} />}
+            Guardar configuración tarifaria
+          </button>
+          {pricingMessage && <p role="status" className="text-sm text-slate-600">{pricingMessage}</p>}
+        </div>
+      </section>
 
       {allowedVehicles.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl shadow-xl border border-slate-100 text-center">
@@ -259,6 +413,7 @@ export default function TariffSettings({
                     <option value="dia">Día (Turno o Tope)</option>
                     <option value="noche">Noche (Turno o Tope)</option>
                     <option value="bloque_12h">Bloque 12h</option>
+                    <option value="bloque">Bloque configurable</option>
                     <option value="hora">Por Hora</option>
                     <option value="minuto">Por Minuto</option>
                     <option value="segundo">Por Segundo</option>

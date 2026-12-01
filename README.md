@@ -2,6 +2,21 @@
 
 Plataforma web para operar y administrar parqueaderos desde computadores, teléfonos y dispositivos instalados como aplicación web progresiva (PWA).
 
+## Preparación para Android
+
+- La aplicación nativa usa la misma aplicación Next.js alojada en producción; el proceso de Vercel continúa usando `next build`.
+- Define `CAPACITOR_SERVER_URL` con la URL HTTPS de producción antes de ejecutar la sincronización de Android. Por ejemplo, en PowerShell:
+
+  ```powershell
+  $env:CAPACITOR_SERVER_URL = "https://tu-dominio-de-produccion"
+  npx cap sync android
+  ```
+
+- Tras instalar las dependencias, crea la plataforma una sola vez con `npx cap add android`; en las sincronizaciones siguientes usa `npx cap sync android`.
+- La configuración nativa está en `capacitor.config.ts` (`appId: com.nexopark.app`, `appName: NexoPark`). No se debe cambiar `output` en `next.config.ts` a exportación estática.
+- En Android, Supabase conserva la sesión mediante el almacenamiento nativo de preferencias. La impresión permite seleccionar Bluetooth directo o RawBT por dispositivo; navegador web mantiene la impresión de respaldo existente.
+- El modo de prueba solo se habilita para operarios asociados al parqueadero marcado como demostración. La expiración se comprueba en la aplicación y en las políticas de Supabase.
+
 ## Novedades de la versión 2.6.0
 
 - Soporte multi-impresora por parqueadero con diferentes tipos de conexión:
