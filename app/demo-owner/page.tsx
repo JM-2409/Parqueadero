@@ -6,18 +6,24 @@ import { LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { DemoViewSwitcher } from "@/components/ui/DemoViewSwitcher";
 
+type DemoParkingLot = {
+  id: string;
+  name: string;
+  capacity: number;
+  allowed_vehicles: string[] | null;
+  is_demo: boolean;
+};
+
 type DemoProfile = {
   role: string;
   parking_lot_id: string | null;
   test_mode_enabled: boolean;
   test_mode_expires_at: string | null;
-  parking_lots: {
-    id: string;
-    name: string;
-    capacity: number;
-    allowed_vehicles: string[] | null;
-    is_demo: boolean;
-  } | null;
+  parking_lots: DemoParkingLot | null;
+};
+
+type DemoProfileResult = Omit<DemoProfile, "parking_lots"> & {
+  parking_lots: DemoParkingLot | DemoParkingLot[] | null;
 };
 
 type SessionSummary = {
@@ -60,7 +66,14 @@ export default function DemoOwnerPage() {
       .single();
     if (profileError) throw profileError;
 
-    const demoProfile = data as DemoProfile;
+    const profileResult = data as DemoProfileResult;
+    const joinedParkingLot = Array.isArray(profileResult.parking_lots)
+      ? profileResult.parking_lots[0] || null
+      : profileResult.parking_lots;
+    const demoProfile: DemoProfile = {
+      ...profileResult,
+      parking_lots: joinedParkingLot,
+    };
     const enabled =
       demoProfile.role === "employee" &&
       demoProfile.test_mode_enabled &&
