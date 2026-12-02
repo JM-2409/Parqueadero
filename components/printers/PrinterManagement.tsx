@@ -29,6 +29,10 @@ import {
 import { Spinner } from "@/components/ui/Spinner";
 import { getErrorMessage } from "@/lib/error";
 
+function getTwentyFourHoursFromNow(): string {
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+}
+
 export interface PrinterConfigRequest {
   id: string;
   parking_lot_id: string;
@@ -154,7 +158,11 @@ export default function PrinterManagement({
   }, [parkingLotId]);
 
   useEffect(() => {
-    fetchAll();
+    const timer = window.setTimeout(() => {
+      void fetchAll();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [fetchAll]);
 
   const resetForm = () => {
@@ -350,7 +358,7 @@ export default function PrinterManagement({
 
         const expiresAt =
           action === "approve_24h"
-            ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+            ? getTwentyFourHoursFromNow()
             : null;
 
         const { error: updErr } = await supabase

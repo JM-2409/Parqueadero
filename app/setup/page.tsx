@@ -13,6 +13,18 @@ import {
 export default function VersionsPage() {
   const versions = [
     {
+      version: "v3.0.0",
+      date: "2 Diciembre 2026",
+      title: "Aplicación Android y motor tarifario",
+      type: "feature",
+      changes: [
+        "Aplicación Android preparada con Capacitor, sesión persistente y pantalla de reconexión.",
+        "Impresión térmica ESC/POS por Bluetooth directo con RawBT como alternativa.",
+        "Tarifas separadas para turnos fijos con 15 minutos de gabela en los cambios, bloques para visitantes y modalidad Solo Noche.",
+        "Modo Demo con vistas de operario, administrador y dueño, aislado en un parqueadero de prueba.",
+      ],
+    },
+    {
       version: "v2.6.0",
       date: "25 Noviembre 2026",
       title: "Sesión protegida al volver atrás",

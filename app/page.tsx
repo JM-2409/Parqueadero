@@ -25,6 +25,8 @@ import {
   Users,
   Building2,
   Shield,
+  Printer,
+  Moon,
   Camera,
   FileCheck2,
 } from "lucide-react";
@@ -332,8 +334,18 @@ export default function Home() {
                 },
                 {
                   icon: Clock,
-                  title: "Tarifas configurables",
-                  desc: "Define tarifas por tipo de vehículo, tiempo de permanencia, horarios y condiciones especiales.",
+                  title: "Turnos fijos con gabela",
+                  desc: "Configura turnos de 6:00 a. m. a 6:00 p. m. y de 6:00 p. m. a 6:00 a. m., con 15 minutos de gracia solo en los cambios de turno.",
+                },
+                {
+                  icon: Moon,
+                  title: "Bloques y tarifa Solo Noche",
+                  desc: "Configura horas gratis y bloques de cobro para visitantes, o cobra únicamente las noches hasta que el operario registre la salida.",
+                },
+                {
+                  icon: Printer,
+                  title: "Impresión térmica dual",
+                  desc: "En Android puedes imprimir directamente por Bluetooth o usar RawBT como alternativa; el recibo conserva el formato ESC/POS.",
                 },
                 {
                   icon: Wallet,
@@ -377,8 +389,13 @@ export default function Home() {
                 },
                 {
                   icon: Smartphone,
-                  title: "Instalable en tus dispositivos",
-                  desc: "Usa NexoPark desde el navegador o instálalo como aplicación web progresiva en móviles y computadores.",
+                  title: "Aplicación Android y web",
+                  desc: "Opera desde Android con Capacitor o desde el navegador web, manteniendo el despliegue actual de NexoPark.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Modo Demo aislado",
+                  desc: "Prueba las vistas de operario, administrador y dueño en una sede de demostración separada de los parqueaderos reales.",
                 },
                 {
                   icon: MessageCircle,
@@ -412,31 +429,36 @@ export default function Home() {
         <section id="updates" className="py-20 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <span className="badge-glow badge-emerald mb-4 inline-block">Versión 2.6.0</span>
+              <span className="badge-glow badge-emerald mb-4 inline-block">Versión 3.0.0</span>
               <h2 className="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900">
-                El panel del dueño, más claro y rápido
+                Operación móvil y tarifas más flexibles
               </h2>
               <p className="text-lg max-w-2xl mx-auto text-slate-600">
-                Consulta el estado de tus sedes y accede a cada herramienta cuando la necesites.
+                NexoPark 3.0 incorpora aplicación Android con Capacitor, impresión térmica dual, nuevos esquemas de cobro y una demostración aislada.
               </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {[
                 {
-                  icon: Building2,
-                  title: "Resumen de sedes",
-                  desc: "Revisa de un vistazo cuántos parqueaderos están activos, vencidos o suspendidos.",
+                  icon: Smartphone,
+                  title: "Aplicación Android",
+                  desc: "Accede al panel desde la aplicación Capacitor y conserva la sesión entre aperturas.",
                 },
                 {
-                  icon: Zap,
-                  title: "Módulos a demanda",
-                  desc: "Los módulos de equipos y suscripciones se cargan al abrirlos para iniciar el panel más rápido.",
+                  icon: Printer,
+                  title: "Bluetooth o RawBT",
+                  desc: "Imprime recibos ESC/POS por conexión Bluetooth directa o utiliza RawBT como alternativa.",
                 },
                 {
-                  icon: BarChart3,
-                  title: "Métricas cuando las necesitas",
-                  desc: "Los datos de cierres se consultan al entrar a métricas, sin solicitudes innecesarias al iniciar.",
+                  icon: Clock,
+                  title: "Tres esquemas tarifarios",
+                  desc: "Administra turnos fijos con gabela, bloques configurables para visitantes y cobro Solo Noche.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Demo con aislamiento",
+                  desc: "Explora las vistas del sistema en un parqueadero de prueba limitado por sus políticas de acceso.",
                 },
               ].map((update) => {
                 const Icon = update.icon;
@@ -784,7 +806,7 @@ export default function Home() {
                 <Car size={16} />
               </div>
               <span className="font-bold text-slate-900">
-                NexoPark v{process.env.NEXT_PUBLIC_APP_VERSION || "2.6.0"}
+                NexoPark v{process.env.NEXT_PUBLIC_APP_VERSION || "3.0.0"}
               </span>
               <span>— Gestión administrativa y operación de parqueaderos</span>
             </div>

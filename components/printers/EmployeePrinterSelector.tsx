@@ -95,7 +95,11 @@ export default function EmployeePrinterSelector({
   }, [parkingLotId, requestedPrinterId]);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   useEffect(() => {

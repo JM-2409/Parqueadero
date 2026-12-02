@@ -34,10 +34,15 @@ const nativeAuthStorage = Capacitor.isNativePlatform()
     }
   : undefined;
 
-export const supabase = createClient(
-  supabaseUrl || "https://placeholder.supabase.co",
-  supabaseAnonKey || "placeholder_key",
-  nativeAuthStorage
-    ? { auth: { storage: nativeAuthStorage, persistSession: true, autoRefreshToken: true } }
-    : undefined,
-);
+const resolvedSupabaseUrl = supabaseUrl || "https://placeholder.supabase.co";
+const resolvedSupabaseAnonKey = supabaseAnonKey || "placeholder_key";
+
+export const supabase = nativeAuthStorage
+  ? createClient(resolvedSupabaseUrl, resolvedSupabaseAnonKey, {
+      auth: {
+        storage: nativeAuthStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    })
+  : createClient(resolvedSupabaseUrl, resolvedSupabaseAnonKey);

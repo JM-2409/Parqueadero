@@ -1,14 +1,14 @@
-# NexoPark v2.6.0
+# NexoPark v3.0.0
 
 Plataforma web para operar y administrar parqueaderos desde computadores, teléfonos y dispositivos instalados como aplicación web progresiva (PWA).
 
 ## Preparación para Android
 
 - La aplicación nativa usa la misma aplicación Next.js alojada en producción; el proceso de Vercel continúa usando `next build`.
-- Define `CAPACITOR_SERVER_URL` con la URL HTTPS de producción antes de ejecutar la sincronización de Android. Por ejemplo, en PowerShell:
+- La URL predeterminada es `https://parqueadero-three.vercel.app`; `capacitor.config.ts` la usa incluso si `CAPACITOR_SERVER_URL` no está definida. Para elegir otro dominio HTTPS, configura la variable antes de sincronizar Android. En PowerShell:
 
   ```powershell
-  $env:CAPACITOR_SERVER_URL = "https://tu-dominio-de-produccion"
+  $env:CAPACITOR_SERVER_URL = "https://parqueadero-three.vercel.app"
   npx cap sync android
   ```
 
@@ -16,6 +16,14 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
 - La configuración nativa está en `capacitor.config.ts` (`appId: com.nexopark.app`, `appName: NexoPark`). No se debe cambiar `output` en `next.config.ts` a exportación estática.
 - En Android, Supabase conserva la sesión mediante el almacenamiento nativo de preferencias. La impresión permite seleccionar Bluetooth directo o RawBT por dispositivo; navegador web mantiene la impresión de respaldo existente.
 - El modo de prueba solo se habilita para operarios asociados al parqueadero marcado como demostración. La expiración se comprueba en la aplicación y en las políticas de Supabase.
+
+## Novedades de la versión 3.0.0
+
+- Aplicación Android con Capacitor, sesión de Supabase persistente y pantalla nativa de reconexión.
+- Impresión térmica ESC/POS mediante Bluetooth directo o RawBT como alternativa, reutilizando el formato de recibo existente.
+- Motor tarifario configurable por sede: turnos fijos con gabela de 15 minutos en los cambios de turno, bloques para visitantes con horas gratis y modalidad Solo Noche.
+- Cada sesión conserva la configuración tarifaria vigente al ingreso. El cobro se liquida al registrar la salida normal; terminar el turno del operario no cierra sesiones ni libera cupos.
+- Modo Demo aislado con vistas de operario, administrador y dueño, limitado al parqueadero de demostración por políticas RLS.
 
 ## Novedades de la versión 2.6.0
 
@@ -116,7 +124,7 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
    NEXT_PUBLIC_SUPABASE_ANON_KEY=
    SUPABASE_SERVICE_ROLE_KEY=
    NEXT_PUBLIC_APP_NAME=NexoPark
-   NEXT_PUBLIC_APP_VERSION=2.6.0
+   NEXT_PUBLIC_APP_VERSION=3.0.0
    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=
    ```
 
@@ -161,4 +169,4 @@ No publiques `SUPABASE_SERVICE_ROLE_KEY` ni la guardes en código cliente. Confi
 
 ## Despliegue
 
-Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con el comando de compilación del proyecto. En Vercel, actualiza `NEXT_PUBLIC_APP_VERSION` a `2.6.0` en los entornos correspondientes para que la página pública y las vistas internas muestren la versión correcta. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.
+Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con `npm run build`. En Vercel, configura `NEXT_PUBLIC_APP_VERSION` como `3.0.0` para que la página pública y las vistas internas muestren la versión correcta. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.

@@ -1,12 +1,49 @@
-# Instrucciones para Agentes de IA
+# Guía vigente del proyecto NexoPark
 
-Este archivo contiene directivas esenciales que los agentes de IA deben seguir estrictamente al trabajar en este proyecto.
+## Comunicación y documentación
 
-1. **Idioma de Comunicación:**
-   - Todas las interacciones, mensajes, respuestas, preguntas aclaratorias y explicaciones dirigidas al usuario deben estar **estrictamente en español**. El usuario solo habla español y no comprende inglés.
+- Comunícate con el usuario, pregunta y explica siempre en español.
+- Mantén `README.md`, `CHANGELOG.md` y esta guía en español.
+- Escribe en español los mensajes de confirmación de Git.
 
-2. **Mensajes de Commit (Confirmaciones de código):**
-   - Todos los mensajes de `commit`, incluyendo el título y el cuerpo detallado, deben escribirse **única y exclusivamente en español**.
+## Arquitectura
 
-3. **Mantenimiento de Documentación:**
-   - El archivo `README.md` (y cualquier otra documentación) debe mantenerse **siempre en español**. Al realizar actualizaciones en la documentación, el agente debe verificar que no se introduzcan términos descriptivos o frases en inglés.
+- Aplicación web con Next.js 15 App Router, React 19 y TypeScript.
+- Supabase provee PostgreSQL, autenticación, almacenamiento y actualizaciones en tiempo real.
+- La aplicación móvil Android usa Capacitor 7 y carga la aplicación Next.js alojada en producción.
+- La URL predeterminada de Android es `https://parqueadero-three.vercel.app`; `CAPACITOR_SERVER_URL` puede reemplazarla. Mantén `cleartext: false`.
+- Vercel compila con `next build`; no cambies el proyecto a exportación estática.
+- La plataforma nativa y sus dependencias deben sincronizarse con `npx cap sync android`.
+
+## Operación y tarifas
+
+- El motor admite tres esquemas aislados: turnos fijos de 6:00 a. m. a 6:00 p. m. y de 6:00 p. m. a 6:00 a. m.; bloques configurables para visitantes con horas gratis; y tarifa Solo Noche.
+- En turnos fijos, los 15 minutos de gabela aplican únicamente junto al cambio de turno. Una entrada con salida registrada debe conservar el cobro mínimo configurado por ese esquema.
+- La tarifa Solo Noche cuenta las franjas nocturnas y puede configurar un mínimo para entradas y salidas durante el día.
+- Al crear la sesión se captura una copia de las reglas y ajustes tarifarios. Los cambios posteriores no deben alterar el cálculo al cierre.
+- La salida se registra cuando el operario usa la acción normal de salida. Terminar el turno del operario solo registra el evento de cierre de turno: no cierra sesiones abiertas, no registra salidas de vehículos y no libera cupos.
+- Conserva las preferencias de tipos de vehículo y la capacidad de cada sede; no las cambies como parte de una mejora tarifaria.
+
+## Seguridad y demostración
+
+- Las políticas RLS deben restringir los datos al `parking_lot_id` autorizado; nunca dependas solo de filtros del cliente.
+- El modo Demo se asigna únicamente a cuentas de operario vinculadas a la sede marcada `is_demo`.
+- La sede demo es independiente de las sedes reales. El rol temporal de administrador no equivale a superadministrador y no puede consultar ni modificar otros parqueaderos.
+- La fecha de vencimiento y el interruptor de modo Demo deben validarse tanto en servidor como en base de datos/RLS.
+- Toda migración remota debe ser aditiva y no destructiva, a menos que el usuario autorice expresamente lo contrario. No ejecutar `DROP`, `TRUNCATE` ni `DELETE` como parte de una migración.
+- No expongas `SUPABASE_SERVICE_ROLE_KEY` en el cliente ni la incluyas en el repositorio.
+
+## Impresión y Android
+
+- Reutiliza una sola plantilla ESC/POS para recibos térmicos de 58 mm.
+- En Android, se puede seleccionar Bluetooth directo con `capacitor-thermal-printer` o RawBT como alternativa; el modo y la dirección de impresora son preferencias locales del dispositivo.
+- Conserva las consultas del manifiesto Android para `ru.a402d.rawbtprinter` y `com.whatsapp`, además de los permisos Bluetooth requeridos por Android 12+.
+- La app nativa omite la landing y redirige al acceso o al panel según la sesión. La navegación web mantiene la landing pública.
+- La falta de conexión nativa debe presentar la pantalla de NexoPark con opción de reintento.
+
+## Desarrollo y validación
+
+- Sigue los patrones existentes, realiza cambios pequeños y conserva las modificaciones previas del usuario.
+- Ejecuta las pruebas dirigidas y el lint de los archivos afectados; ejecuta `npm run build` para validar cambios que afecten el empaquetado.
+- Antes de sincronizar Android, confirma que Capacitor apunte al dominio HTTPS correcto.
+- No incluyas archivos locales del IDE (`.idea/`) en cambios de aplicación.
