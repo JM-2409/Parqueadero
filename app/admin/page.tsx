@@ -154,17 +154,19 @@ export default function AdminPage() {
   const [cashMinorRefreshKey, setCashMinorRefreshKey] = useState(0);
 
   useEffect(() => {
-    const savedTab = sessionStorage.getItem('adminActiveTab');
-    const restoredTab = savedTab === "cash_minor" ? "cash_closures" : savedTab;
-    const savedGroup = adminNavGroups.find((group) =>
-      group.items.some((item) => item.id === restoredTab),
-    );
-    if (savedTab && savedGroup) {
-      // Se restaura luego de hidratar porque sessionStorage no existe en el servidor.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveTab(restoredTab!);
-      setExpandedNavGroup(savedGroup.id);
-    }
+    const timer = window.setTimeout(() => {
+      const savedTab = sessionStorage.getItem("adminActiveTab");
+      const restoredTab = savedTab === "cash_minor" ? "cash_closures" : savedTab;
+      const savedGroup = adminNavGroups.find((group) =>
+        group.items.some((item) => item.id === restoredTab),
+      );
+      if (savedTab && savedGroup) {
+        setActiveTab(restoredTab!);
+        setExpandedNavGroup(savedGroup.id);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleTabChange = (tab: string) => {
@@ -192,7 +194,6 @@ export default function AdminPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [demoModeExpiresAt, setDemoModeExpiresAt] = useState<string | null>(null);
   const [isDemoTestMode, setIsDemoTestMode] = useState(false);
-  const [demoModeExpiresAt, setDemoModeExpiresAt] = useState<string | null>(null);
 
   // Settings states
   const [capacity, setCapacity] = useState("");
@@ -535,8 +536,11 @@ export default function AdminPage() {
 
   useEffect(() => {
     // Verifica la sesión y carga los datos iniciales del panel administrativo.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    checkUser();
+    const timer = window.setTimeout(() => {
+      void checkUser();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [checkUser]);
 
   // Realtime: sesiones de parqueo (estadísticas del día)

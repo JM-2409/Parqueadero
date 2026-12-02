@@ -1,9 +1,11 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const productionUrl = process.env.CAPACITOR_SERVER_URL?.trim();
-const productionHost = productionUrl
-  ? new URL(productionUrl).hostname
-  : undefined;
+const production = productionUrl ? new URL(productionUrl) : undefined;
+
+if (production && production.protocol !== "https:") {
+  throw new Error("CAPACITOR_SERVER_URL debe usar HTTPS.");
+}
 
 const config: CapacitorConfig = {
   appId: "com.nexopark.app",
@@ -11,9 +13,9 @@ const config: CapacitorConfig = {
   webDir: "capacitor-web",
   server: productionUrl
     ? {
-        url: productionUrl,
+        url: production.href,
         cleartext: false,
-        allowNavigation: productionHost ? [productionHost] : [],
+        allowNavigation: [production.hostname],
       }
     : undefined,
 };
