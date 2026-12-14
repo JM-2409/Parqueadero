@@ -9,6 +9,7 @@
 - La sesión de Supabase se conserva con preferencias nativas y se muestra una pantalla de reintento cuando se pierde la conexión.
 - En Android, la aplicación omite la landing pública y dirige al usuario al acceso o al panel activo. La landing permanece igual para navegadores web.
 - Se agregan permisos Bluetooth y consultas de paquetes para RawBT y WhatsApp.
+- Se aplican márgenes seguros en Android para separar encabezados, contenido, gráficas y menú lateral de las barras del sistema; los enlaces de regreso a la landing no se renderizan en la app nativa.
 
 ### Motor tarifario e impresión
 

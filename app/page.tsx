@@ -434,7 +434,7 @@ export default function Home() {
                 Operación móvil y tarifas más flexibles
               </h2>
               <p className="text-lg max-w-2xl mx-auto text-slate-600">
-                NexoPark 3.0 incorpora aplicación Android con Capacitor, impresión térmica dual, nuevos esquemas de cobro y una demostración aislada.
+                NexoPark v3.0.0 incorpora aplicación Android con Capacitor, impresión térmica dual, nuevos esquemas de cobro y una demostración aislada.
               </p>
             </div>
 

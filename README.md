@@ -20,6 +20,7 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
 ## Novedades de la versión 3.0.0
 
 - Aplicación Android con Capacitor, sesión de Supabase persistente y pantalla nativa de reconexión.
+- Márgenes seguros en Android para proteger encabezados, gráficas y acciones de las barras del sistema.
 - Impresión térmica ESC/POS mediante Bluetooth directo o RawBT como alternativa, reutilizando el formato de recibo existente.
 - Motor tarifario configurable por sede: turnos fijos con gabela de 15 minutos en los cambios de turno, bloques para visitantes con horas gratis y modalidad Solo Noche.
 - Cada sesión conserva la configuración tarifaria vigente al ingreso. El cobro se liquida al registrar la salida normal; terminar el turno del operario no cierra sesiones ni libera cupos.

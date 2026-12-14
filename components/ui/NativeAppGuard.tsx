@@ -14,8 +14,14 @@ export function NativeAppGuard({ children }: { children: React.ReactNode }) {
   const [isNative, setIsNative] = useState(false);
 
   useEffect(() => {
+    const nativePlatform = Capacitor.isNativePlatform();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsNative(Capacitor.isNativePlatform());
+    setIsNative(nativePlatform);
+    document.documentElement.toggleAttribute("data-native-app", nativePlatform);
+
+    return () => {
+      document.documentElement.removeAttribute("data-native-app");
+    };
   }, []);
 
   useEffect(() => {

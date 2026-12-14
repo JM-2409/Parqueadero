@@ -15,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
+import { WebOnlyHomeLink } from "@/components/ui/WebOnlyHomeLink";
 import { Spinner } from "@/components/ui/Spinner";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getErrorMessage } from "@/lib/error";
@@ -199,13 +200,12 @@ function LoginContent() {
       />
 
       <div className="absolute left-4 top-4 z-20 sm:left-8 sm:top-8">
-        <Link
-          href="/"
+        <WebOnlyHomeLink
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20"
         >
           <ArrowLeft size={16} />
           Volver al inicio
-        </Link>
+        </WebOnlyHomeLink>
       </div>
 
       <div className="absolute right-4 top-4 z-20 sm:right-8 sm:top-8">

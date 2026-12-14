@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
+import { WebOnlyHomeLink } from "@/components/ui/WebOnlyHomeLink";
 
 export default function VersionsPage() {
   const versions = [
@@ -171,13 +172,12 @@ export default function VersionsPage() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
       <div className="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-12">
-        <Link
-          href="/"
+        <WebOnlyHomeLink
           className="inline-flex items-center gap-3 text-slate-500 hover:text-indigo-600 transition-colors mb-8 font-bold"
         >
           <ArrowLeft size={20} />
           Volver al inicio
-        </Link>
+        </WebOnlyHomeLink>
 
         <div className="mb-12">
           <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-4">

@@ -926,7 +926,7 @@ export default function SuperAdminPage() {
   }
 
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} native-safe-area-root`}>
 
       {/* ── Banner de alerta Realtime: dispositivo pendiente ── */}
       <AnimatePresence>
@@ -977,7 +977,7 @@ export default function SuperAdminPage() {
 
       {/* Mobile Top Header */}
 
-      <div className={styles.mobileHeader}>
+      <div className={`${styles.mobileHeader} native-safe-area-header`}>
         <div className={styles.mobileHeaderTitle}>
           <ShieldCheck size={24} className="text-slate-800" />
           <span>Dueño</span>
@@ -1013,7 +1013,7 @@ export default function SuperAdminPage() {
 
       {/* Sidebar */}
       <div
-        className={`${styles.sidebar} ${isMobileMenuOpen ? styles.sidebarOpen : styles.sidebarClosed}`}
+        className={`${styles.sidebar} native-safe-area-sidebar ${isMobileMenuOpen ? styles.sidebarOpen : styles.sidebarClosed}`}
       >
         <div className={styles.sidebarHeader}>
           <div className={styles.sidebarHeaderTitle}>
@@ -1145,7 +1145,7 @@ export default function SuperAdminPage() {
       </div>
 
       {/* Main Content */}
-      <div className={styles.mainContent}>
+      <div className={`${styles.mainContent} native-safe-area-content`}>
         <div className={styles.contentWrapper}>
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-3xl flex items-center gap-3">

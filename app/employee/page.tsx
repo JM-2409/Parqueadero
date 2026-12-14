@@ -1324,9 +1324,9 @@ export default function EmployeePage() {
   }
 
   return (
-    <div className="h-[100dvh] min-h-[100svh] bg-slate-50 text-slate-900 flex flex-col md:flex-row w-full overflow-hidden font-sans">
+    <div className="native-safe-area-root h-[100dvh] min-h-[100svh] bg-slate-50 text-slate-900 flex flex-col md:flex-row w-full overflow-hidden font-sans">
       {/* Mobile Top Header */}
-      <div className="md:hidden bg-white text-slate-900 p-3 sm:p-4 flex justify-between items-center shadow-sm border-b border-slate-200 z-30 shrink-0">
+      <div className="native-safe-area-header md:hidden bg-white text-slate-900 p-3 sm:p-4 flex justify-between items-center shadow-sm border-b border-slate-200 z-30 shrink-0">
         <div className="flex items-center gap-3 font-bold text-lg">
           <Car size={24} className="text-indigo-700" />
           <span className="truncate max-w-[200px] font-extrabold text-slate-900">
@@ -1355,7 +1355,7 @@ export default function EmployeePage() {
 
       {/* Sidebar */}
       <div
-        className={`${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"} md:translate-x-0 fixed md:relative top-0 left-0 z-50 transition-transform duration-300 w-72 bg-white border-r border-slate-200 text-slate-800 flex-shrink-0 flex flex-col h-full`}
+        className={`native-safe-area-sidebar ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"} md:translate-x-0 fixed md:relative top-0 left-0 z-50 transition-transform duration-300 w-72 bg-white border-r border-slate-200 text-slate-800 flex-shrink-0 flex flex-col h-full`}
       >
         <div className="p-6 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center gap-3 font-extrabold text-xl text-slate-900">
@@ -1514,7 +1514,7 @@ export default function EmployeePage() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 relative">
+      <div className="native-safe-area-content flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 relative">
         <div className="max-w-7xl mx-auto w-full px-3 py-4 sm:p-5 lg:p-6 pb-24 md:pb-8">
           {profile?.test_mode_enabled === true &&
             parkingLot?.is_demo === true && (

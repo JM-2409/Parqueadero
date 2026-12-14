@@ -44,6 +44,8 @@
 /* Forzar esquema de color claro independientemente del SO/móvil */
 :root {
   color-scheme: light !important;
+  --np-safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --np-safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ---- RESET Y BASE ---- */
@@ -67,6 +69,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
   overflow-x: hidden;
+}
+
+html[data-native-app="true"] .native-safe-area-header {
+  padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
+}
+
+html[data-native-app="true"] .native-safe-area-content {
+  padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
+  padding-bottom: max(var(--np-safe-area-inset-bottom), 56px) !important;
+}
+
+html[data-native-app="true"] .native-safe-area-sidebar {
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100dvh !important;
+  padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
+  padding-bottom: max(var(--np-safe-area-inset-bottom), 56px) !important;
 }
 
 /* Forzar contraste en elementos de formulario */

@@ -39,6 +39,7 @@
 - En Android, se puede seleccionar Bluetooth directo con `capacitor-thermal-printer` o RawBT como alternativa; el modo y la dirección de impresora son preferencias locales del dispositivo.
 - Conserva las consultas del manifiesto Android para `ru.a402d.rawbtprinter` y `com.whatsapp`, además de los permisos Bluetooth requeridos por Android 12+.
 - La app nativa omite la landing y redirige al acceso o al panel según la sesión. La navegación web mantiene la landing pública.
+- Android usa `viewport-fit=cover` y márgenes seguros mínimos de 32 px arriba y 56 px abajo para paneles y menú lateral.
 - La falta de conexión nativa debe presentar la pantalla de NexoPark con opción de reintento.
 
 ## Desarrollo y validación
