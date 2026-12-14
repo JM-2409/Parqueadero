@@ -189,7 +189,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-slate-950 p-4 sm:p-8">
+    <div className="native-login-container relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-slate-950 p-4 sm:p-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -219,7 +219,7 @@ function LoginContent() {
         </div>
       </div>
 
-      <main className="relative z-10 w-full max-w-5xl pt-14 sm:pt-12">
+      <main className="native-login-card relative z-10 w-full max-w-5xl pt-14 sm:pt-12">
         <div className="grid overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl lg:grid-cols-[0.9fr_1.1fr]">
           <aside className="relative hidden flex-col justify-between overflow-hidden bg-indigo-950 p-10 text-white lg:flex">
             <div

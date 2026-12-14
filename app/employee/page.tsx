@@ -1357,7 +1357,7 @@ export default function EmployeePage() {
       <div
         className={`native-safe-area-sidebar ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"} md:translate-x-0 fixed md:relative top-0 left-0 z-50 transition-transform duration-300 w-72 bg-white border-r border-slate-200 text-slate-800 flex-shrink-0 flex flex-col h-full`}
       >
-        <div className="p-6 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50">
+        <div className="native-safe-area-sidebar-header p-6 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center gap-3 font-extrabold text-xl text-slate-900">
             <Car size={28} className="text-indigo-700" />
             <span>Operación</span>

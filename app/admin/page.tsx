@@ -991,7 +991,7 @@ export default function AdminPage() {
       <div
         className={`${styles.sidebar} native-safe-area-sidebar ${isMobileMenuOpen ? styles.sidebarOpen : styles.sidebarClosed}`}
       >
-        <div className={styles.sidebarHeader}>
+        <div className={`${styles.sidebarHeader} native-safe-area-sidebar-header`}>
           <div className={styles.sidebarHeaderTitle}>
             <Settings size={28} className="text-slate-800" />
             <span>Admin</span>
