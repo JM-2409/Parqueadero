@@ -100,7 +100,13 @@ html.native-android .native-safe-area-header {
 }
 
 html.native-android .native-safe-area-content {
-  padding-bottom: 56px !important;
+  min-height: 0 !important;
+  padding-bottom: 52px !important;
+}
+
+html.native-android .native-safe-area-root {
+  height: auto !important;
+  min-height: calc(100dvh - 76px) !important;
 }
 
 html.native-android .native-safe-area-sidebar {
@@ -128,8 +134,20 @@ html.native-android .native-safe-area-sidebar-header {
 }
 
 html.native-android .native-login-container {
-  padding-top: 32px;
-  padding-bottom: 44px;
+  min-height: calc(100dvh - 76px) !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html.native-android .native-login-container > main {
+  padding-top: 0 !important;
+}
+
+html.native-android .native-version-indicator {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
 }
 
 html.native-android .native-login-card {
