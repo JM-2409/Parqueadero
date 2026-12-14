@@ -208,7 +208,7 @@ function LoginContent() {
         </WebOnlyHomeLink>
       </div>
 
-      <div className="absolute right-4 top-4 z-20 sm:right-8 sm:top-8">
+      <div className="native-safe-area-online-badge absolute right-4 top-4 z-20 sm:right-8 sm:top-8">
         <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold ${
           isOnline
             ? "bg-emerald-400/10 border border-emerald-300/30 text-emerald-200"

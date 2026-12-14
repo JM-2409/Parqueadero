@@ -936,7 +936,7 @@ export default function SuperAdminPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -60 }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-md"
+            className="native-safe-area-floating fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-md"
           >
             <div
               className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl"
@@ -1132,7 +1132,7 @@ export default function SuperAdminPage() {
             <span className="font-bold">Configuración</span>
           </button>
         </nav>
-        <div className={styles.logoutContainer}>
+        <div className={`${styles.logoutContainer} native-safe-area-logout`}>
           <button
             type="button"
             onClick={handleLogout}

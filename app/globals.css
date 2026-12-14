@@ -71,21 +71,45 @@ body {
   overflow-x: hidden;
 }
 
-html[data-native-app="true"] .native-safe-area-header {
+html.native-android::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 36px;
+  background: #0f172a;
+  pointer-events: none;
+  z-index: 10000;
+}
+
+html.native-android .native-safe-area-header {
+  top: 36px;
+  margin-top: 36px;
   padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
 }
 
-html[data-native-app="true"] .native-safe-area-content {
+html.native-android .native-safe-area-content {
   padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
-  padding-bottom: max(var(--np-safe-area-inset-bottom), 56px) !important;
+  padding-bottom: max(var(--np-safe-area-inset-bottom), 68px) !important;
 }
 
-html[data-native-app="true"] .native-safe-area-sidebar {
-  top: 0 !important;
+html.native-android .native-safe-area-sidebar {
+  top: 36px !important;
   bottom: 0 !important;
-  height: 100dvh !important;
-  padding-top: max(var(--np-safe-area-inset-top), 32px) !important;
-  padding-bottom: max(var(--np-safe-area-inset-bottom), 56px) !important;
+  height: calc(100dvh - 36px) !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html.native-android .native-safe-area-logout {
+  padding-bottom: max(var(--np-safe-area-inset-bottom), 68px) !important;
+}
+
+html.native-android .native-safe-area-floating {
+  top: 44px !important;
+}
+
+html.native-android .native-safe-area-online-badge {
+  top: 44px !important;
 }
 
 /* Forzar contraste en elementos de formulario */

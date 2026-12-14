@@ -1446,7 +1446,7 @@ export default function EmployeePage() {
           </button>
         </nav>
 
-        <div className="p-4 mt-auto border-t border-slate-200">
+        <div className="native-safe-area-logout p-4 mt-auto border-t border-slate-200">
           <div className="mb-4 px-1">
             <p className="text-xs text-slate-600 mb-1 font-semibold">Ocupación</p>
             <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden border border-slate-300">

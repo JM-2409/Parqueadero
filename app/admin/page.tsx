@@ -905,7 +905,7 @@ export default function AdminPage() {
 
       {/* â”€â”€ Banner de alerta: nuevo dispositivo pendiente (Realtime) â”€â”€ */}
       {isDemoTestMode && (
-        <div className="fixed right-6 top-4 z-[80] hidden md:block">
+        <div className="native-safe-area-floating fixed right-6 top-4 z-[80] hidden md:block">
           <DemoViewSwitcher expiresAt={demoModeExpiresAt} />
         </div>
       )}
@@ -916,7 +916,7 @@ export default function AdminPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -60 }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-md"
+            className="native-safe-area-floating fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-md"
           >
             <div
               className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white border border-amber-300 shadow-xl"
@@ -1085,7 +1085,7 @@ export default function AdminPage() {
           })}
         </nav>
 
-        <div className={styles.logoutContainer}>
+        <div className={`${styles.logoutContainer} native-safe-area-logout`}>
           <button
             type="button"
             onClick={handleLogout}
