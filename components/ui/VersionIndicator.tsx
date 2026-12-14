@@ -5,9 +5,8 @@ import { usePathname } from "next/navigation";
 export function VersionIndicator() {
   const pathname = usePathname();
 
-  // El footer de la landing page (/) ya mostrará la versión detallada.
-  // Solo renderizaremos este mini-footer en las vistas internas para evitar duplicaciones.
-  if (pathname === "/") {
+  // La landing y el login muestran su propia información de versión.
+  if (pathname === "/" || pathname === "/login") {
     return null;
   }
 

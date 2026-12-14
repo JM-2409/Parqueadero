@@ -357,10 +357,11 @@ function LoginContent() {
           </section>
         </div>
 
-        <p className="mt-6 text-center text-xs font-medium text-slate-400">
-          NexoPark © 2026 · Todos los derechos reservados
-        </p>
       </main>
+      <p className="native-login-copyright relative z-10 text-center text-xs font-medium text-slate-400">
+        NexoPark © 2026 · Todos los derechos reservados · v
+        {process.env.NEXT_PUBLIC_APP_VERSION || "3.0.0"}
+      </p>
     </div>
   );
 }

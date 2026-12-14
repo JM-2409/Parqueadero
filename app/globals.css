@@ -126,7 +126,9 @@ html.native-android .native-safe-area-floating {
 }
 
 html.native-android .native-safe-area-online-badge {
-  top: 40px !important;
+  position: fixed !important;
+  top: 38px !important;
+  right: 16px !important;
 }
 
 html.native-android .native-safe-area-sidebar-header {
@@ -134,13 +136,35 @@ html.native-android .native-safe-area-sidebar-header {
 }
 
 html.native-android .native-login-container {
+  position: fixed !important;
+  inset: 32px 0 44px;
+  width: 100%;
+  height: calc(100dvh - 76px) !important;
   min-height: calc(100dvh - 76px) !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+  overflow: hidden !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 1rem !important;
+}
+
+html.native-android body:has(.native-login-container) {
+  background-color: #020617 !important;
 }
 
 html.native-android .native-login-container > main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  margin-top: 2.25rem;
   padding-top: 0 !important;
+}
+
+html.native-android .native-login-copyright {
+  flex: 0 0 auto;
+  margin-top: 0;
 }
 
 html.native-android .native-version-indicator {
@@ -148,6 +172,41 @@ html.native-android .native-version-indicator {
   margin-top: 0 !important;
   padding-top: 8px !important;
   padding-bottom: 8px !important;
+}
+
+html.native-android .native-operation-root {
+  height: calc(100dvh - 76px) !important;
+  min-height: calc(100dvh - 76px) !important;
+  overflow: hidden !important;
+}
+
+html.native-android .native-operation-main {
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+
+html.native-android .native-operation-content {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding-bottom: 8px !important;
+}
+
+html.native-android .native-operation-content > section {
+  margin-block: auto;
+}
+
+html.native-android .native-operation-root ~ .native-version-indicator {
+  position: fixed;
+  right: 0;
+  bottom: 44px;
+  left: 0;
+  z-index: 9998;
 }
 
 html.native-android .native-login-card {
