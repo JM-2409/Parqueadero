@@ -1355,7 +1355,7 @@ export default function EmployeePage() {
 
       {/* Sidebar */}
       <div
-        className={`native-safe-area-sidebar ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"} md:translate-x-0 fixed md:relative top-0 left-0 z-50 transition-transform duration-300 w-72 bg-white border-r border-slate-200 text-slate-800 flex-shrink-0 flex flex-col h-full`}
+        className={`native-safe-area-sidebar native-employee-drawer ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"} md:translate-x-0 fixed md:relative top-0 left-0 z-50 transition-transform duration-300 w-72 bg-white border-r border-slate-200 text-slate-800 flex-shrink-0 flex flex-col h-full`}
       >
         <div className="native-safe-area-sidebar-header p-6 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center gap-3 font-extrabold text-xl text-slate-900">
@@ -1372,7 +1372,7 @@ export default function EmployeePage() {
           </div>
         </div>
 
-        <div className="p-4 border-b border-slate-200">
+        <div className="native-employee-drawer-shift p-4 border-b border-slate-200">
           <div className="flex items-center justify-between mb-1.5">
             <p className="text-[11px] text-slate-500 uppercase tracking-wider font-extrabold">
               Turno Actual
@@ -1390,7 +1390,7 @@ export default function EmployeePage() {
           </div>
         </div>
 
-        <nav className="p-4 flex flex-col gap-2.5 flex-1 overflow-y-auto">
+        <nav className="native-employee-drawer-nav p-4 flex flex-col gap-2.5 flex-1 overflow-y-auto">
           <button
             onClick={() => {
               setActiveTab("operation");
@@ -1446,7 +1446,7 @@ export default function EmployeePage() {
           </button>
         </nav>
 
-        <div className="native-safe-area-logout p-4 mt-auto border-t border-slate-200">
+        <div className="native-safe-area-logout native-employee-drawer-footer p-4 mt-auto border-t border-slate-200">
           <div className="mb-4 px-1">
             <p className="text-xs text-slate-600 mb-1 font-semibold">Ocupación</p>
             <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden border border-slate-300">
