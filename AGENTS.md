@@ -37,6 +37,7 @@
 
 - Reutiliza una sola plantilla ESC/POS para recibos térmicos de 58 mm.
 - En Android, se puede seleccionar Bluetooth directo con `capacitor-thermal-printer` o RawBT como alternativa; el modo y la dirección de impresora son preferencias locales del dispositivo.
+- Centraliza los recibos de 58 mm en `lib/thermal-printer.ts`. Antes de imprimir, limpia el texto con `limpiarTextoTermico`, alinea filas con `fila32` y formatea los valores con `formatearPesosTermico`; no incluyas la fila `Atendido:` en el ticket. Conserva el nombre del operador en los datos guardados en Supabase.
 - Conserva las consultas del manifiesto Android para `ru.a402d.rawbtprinter` y `com.whatsapp`, además de los permisos Bluetooth requeridos por Android 12+.
 - La app nativa omite la landing y redirige al acceso o al panel según la sesión. La navegación web mantiene la landing pública.
 - Android usa `viewport-fit=cover` y márgenes seguros mínimos de 32 px arriba y 56 px abajo para paneles y menú lateral.

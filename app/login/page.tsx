@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getErrorMessage } from "@/lib/error";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { APP_VERSION } from "@/lib/version";
 
 interface ParkingLotData {
   id?: number | string;
@@ -360,7 +361,7 @@ function LoginContent() {
       </main>
       <p className="native-login-copyright relative z-10 text-center text-xs font-medium text-slate-400">
         NexoPark © 2026 · Todos los derechos reservados · v
-        {process.env.NEXT_PUBLIC_APP_VERSION || "3.0.0"}
+        {APP_VERSION}
       </p>
     </div>
   );

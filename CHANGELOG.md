@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## [3.0.1] — 20 de diciembre de 2026
+
+### Impresión térmica
+
+- Se unifica el formato ESC/POS de 58 mm para Administrador y Empleado/Operario en `lib/thermal-printer.ts`, compartido por Bluetooth directo y RawBT.
+- Se convierten tildes, `ñ`, espacios invisibles como `\u00A0` y puntuación tipográfica a ASCII imprimible; las filas de 58 mm quedan limitadas a 32 bytes/caracteres y la placa grande a 16 caracteres.
+- El monto usa formato determinista y la fila `TOTAL PAGADO:` queda alineada. Se elimina `Atendido:` del ticket y se conserva el registro del operador en Supabase.
+
+### Versión y Android
+
+- Se centraliza la versión visible de la aplicación en `package.json` (`3.0.1`) y se actualiza Android a `versionCode 2` / `versionName "3.0.1"`.
+- Se consolidan los ajustes visuales de Android incluidos en `main` después de `v3.0.0`: `e36be5a` (márgenes seguros y landing), `03e8330` (barras y márgenes), `f1af7dc` (barra inferior), `24ce72a` (scroll y pie), `0be652d` (login y vista Operario) y `d2e5375` (menú y cierre de sesión).
+- No se requieren cambios en Supabase.
+
 ## v3.0.0 — 2 de diciembre de 2026
 
 ### Aplicación Android

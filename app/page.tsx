@@ -35,6 +35,7 @@ import {
   formatSubscriptionPrice,
   type SubscriptionPlan,
 } from "@/lib/subscriptions";
+import { APP_VERSION } from "@/lib/version";
 
 const navigationItems = [
   { label: "Características", href: "#features" },
@@ -429,12 +430,12 @@ export default function Home() {
         <section id="updates" className="py-20 bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <span className="badge-glow badge-emerald mb-4 inline-block">Versión 3.0.0</span>
+              <span className="badge-glow badge-emerald mb-4 inline-block">Versión {APP_VERSION}</span>
               <h2 className="text-3xl sm:text-4xl font-extrabold mb-4 text-slate-900">
                 Operación móvil y tarifas más flexibles
               </h2>
               <p className="text-lg max-w-2xl mx-auto text-slate-600">
-                NexoPark v3.0.0 incorpora aplicación Android con Capacitor, impresión térmica dual, nuevos esquemas de cobro y una demostración aislada.
+                NexoPark v{APP_VERSION} incorpora aplicación Android con Capacitor, impresión térmica dual, nuevos esquemas de cobro, una demostración aislada y recibos térmicos corregidos.
               </p>
             </div>
 
@@ -806,7 +807,7 @@ export default function Home() {
                 <Car size={16} />
               </div>
               <span className="font-bold text-slate-900">
-                NexoPark v{process.env.NEXT_PUBLIC_APP_VERSION || "3.0.0"}
+                NexoPark v{APP_VERSION}
               </span>
               <span>— Gestión administrativa y operación de parqueaderos</span>
             </div>

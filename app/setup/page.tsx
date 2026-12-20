@@ -10,9 +10,22 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { WebOnlyHomeLink } from "@/components/ui/WebOnlyHomeLink";
+import { APP_VERSION } from "@/lib/version";
 
 export default function VersionsPage() {
   const versions = [
+    {
+      version: `v${APP_VERSION}`,
+      date: "20 Diciembre 2026",
+      title: "Recibos térmicos y mejoras de Android",
+      type: "fix",
+      changes: [
+        "Formato ESC/POS de 58 mm unificado entre Administrador y Empleado/Operario para Bluetooth directo y RawBT.",
+        "Conversión segura a ASCII y alineación de 32 columnas para evitar caracteres rotos y líneas desbordadas.",
+        "Monto TOTAL PAGADO determinista y eliminación de Atendido del recibo impreso.",
+        "Consolidación de los ajustes visuales de Android y actualización de la versión de la aplicación.",
+      ],
+    },
     {
       version: "v3.0.0",
       date: "2 Diciembre 2026",

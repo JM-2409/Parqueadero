@@ -1,4 +1,4 @@
-# NexoPark v3.0.0
+# NexoPark v3.0.1
 
 Plataforma web para operar y administrar parqueaderos desde computadores, teléfonos y dispositivos instalados como aplicación web progresiva (PWA).
 
@@ -16,6 +16,14 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
 - La configuración nativa está en `capacitor.config.ts` (`appId: com.nexopark.app`, `appName: NexoPark`). No se debe cambiar `output` en `next.config.ts` a exportación estática.
 - En Android, Supabase conserva la sesión mediante el almacenamiento nativo de preferencias. La impresión permite seleccionar Bluetooth directo o RawBT por dispositivo; navegador web mantiene la impresión de respaldo existente.
 - El modo de prueba solo se habilita para operarios asociados al parqueadero marcado como demostración. La expiración se comprueba en la aplicación y en las políticas de Supabase.
+
+## Novedades de la versión 3.0.1
+
+- Impresión ESC/POS compartida entre Administrador y Empleado/Operario para Bluetooth directo y RawBT.
+- Limpieza ASCII de los recibos térmicos de 58 mm y alineación de máximo 32 bytes/caracteres por línea.
+- Formato determinista de `TOTAL PAGADO:` y eliminación de `Atendido:` del ticket impreso.
+- La versión visible en landing, acceso y paneles se toma de `package.json`; Android usa `versionCode 2` y `versionName 3.0.1`.
+- Se consolidan los ajustes visuales nativos de Android posteriores al lanzamiento `v3.0.0`.
 
 ## Novedades de la versión 3.0.0
 
@@ -125,7 +133,6 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
    NEXT_PUBLIC_SUPABASE_ANON_KEY=
    SUPABASE_SERVICE_ROLE_KEY=
    NEXT_PUBLIC_APP_NAME=NexoPark
-   NEXT_PUBLIC_APP_VERSION=3.0.0
    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=
    ```
 
@@ -170,4 +177,4 @@ No publiques `SUPABASE_SERVICE_ROLE_KEY` ni la guardes en código cliente. Confi
 
 ## Despliegue
 
-Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con `npm run build`. En Vercel, configura `NEXT_PUBLIC_APP_VERSION` como `3.0.0` para que la página pública y las vistas internas muestren la versión correcta. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.
+Configura las variables de entorno requeridas en el servicio de alojamiento, aplica las migraciones pendientes en Supabase y despliega la aplicación con `npm run build`. La versión visible se obtiene de `package.json` y se comparte en la landing, el acceso, los paneles y la aplicación Android. La PWA solicita la activación de la versión nueva del service worker y toma el control de las páginas abiertas.

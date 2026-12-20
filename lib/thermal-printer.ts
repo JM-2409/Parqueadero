@@ -204,11 +204,35 @@ export function resolvePrinterSettings(
   };
 }
 
+export function limpiarTextoTermico(texto: string): string {
+  return texto
+    .replace(/[\u00A0\u202F\u2007\t\r\n]/g, " ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[–—]/g, "-")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[°º]/g, "o")
+    .replace(/ª/g, "a")
+    .replace(/[¿¡]/g, "")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
 /**
- * Convierte texto con tildes y ñ a Base64 sin dañar caracteres (UTF-8 -> Base64).
+ * Convierte el texto ASCII ESC/POS a Base64 sin agregar bytes UTF-8 multibyte.
  */
 export function textoABase64(texto: string): string {
-  const bytes = new TextEncoder().encode(texto);
+  const contenidoLimpio = texto
+    .split(/([\x00-\x1F])/g)
+    .map((parte) =>
+      parte === "\t" || parte === "\r"
+        ? " "
+        : /^[\x00-\x1F]$/.test(parte)
+          ? parte
+          : limpiarTextoTermico(parte),
+    )
+    .join("");
+  const bytes = new TextEncoder().encode(contenidoLimpio);
   let binario = "";
   for (let i = 0; i < bytes.length; i++) {
     binario += String.fromCharCode(bytes[i]);
@@ -218,31 +242,44 @@ export function textoABase64(texto: string): string {
 
 function formatDateTimeCO(isoOrDate: string): string {
   const date = new Date(isoOrDate);
-  if (Number.isNaN(date.getTime())) return isoOrDate;
-  return date.toLocaleString("es-CO", {
+  if (Number.isNaN(date.getTime())) return limpiarTextoTermico(isoOrDate);
+  return limpiarTextoTermico(date.toLocaleString("es-CO", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
-  });
+  }));
 }
 
-function formatCurrencyCOP(amount: number): string {
-  const roundedAmount = Math.round(Number(amount) || 0);
-  return `$${roundedAmount.toLocaleString("es-CO").replace(/\s/g, "")}`;
+export function formatearPesosTermico(
+  valor: number | string | null | undefined,
+): string {
+  const n = Math.round(Number(valor) || 0);
+  const abs = Math.abs(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${n < 0 ? "-$" : "$"}${abs}`;
 }
 
-function formatRow(label: string, value: string, maxCols: number): string {
-  const cleanLabel = label.trim();
-  const cleanValue = value.trim();
-  const minGap = 1;
-  const spaces = maxCols - cleanLabel.length - cleanValue.length;
-  if (spaces >= minGap) {
-    return `${cleanLabel}${" ".repeat(spaces)}${cleanValue}\n`;
-  }
-  return `${cleanLabel} ${cleanValue}\n`;
+export function fila32(
+  etiqueta: string,
+  valor: string,
+  maxCols = 32,
+): string {
+  const izq = limpiarTextoTermico(etiqueta)
+    .trim()
+    .slice(0, Math.max(0, maxCols - 1));
+  const der = limpiarTextoTermico(valor).trim();
+  const espacioDisponible = Math.max(0, maxCols - izq.length - 1);
+  const derecha = der.slice(0, espacioDisponible);
+  const espacios = maxCols - izq.length - derecha.length;
+  return `${izq}${" ".repeat(espacios)}${derecha}\n`;
+}
+
+function lineaCentrada(texto: string, maxCols: number): string {
+  return `${limpiarTextoTermico(texto).trim().slice(0, maxCols)}\n`;
 }
 
 /**
@@ -269,41 +306,47 @@ export function generateEscPosTicket(
   const amount = data.totalCharged ?? data.fee ?? 0;
 
   let ticket = INIT + CENTRAR + NEGRITA_ON;
-  ticket += `${(data.parkingLotName || "PARQUEADERO").toUpperCase()}\n`;
+  ticket += lineaCentrada(
+    (data.parkingLotName || "PARQUEADERO").toUpperCase(),
+    cols,
+  );
   ticket += NEGRITA_OFF;
 
-  if (data.nit) ticket += `NIT: ${data.nit}\n`;
-  if (data.address) ticket += `${data.address}\n`;
-  if (data.phone) ticket += `Tel: ${data.phone}\n`;
+  if (data.nit) ticket += lineaCentrada(`NIT: ${data.nit}`, cols);
+  if (data.address) ticket += lineaCentrada(data.address, cols);
+  if (data.phone) ticket += lineaCentrada(`Tel: ${data.phone}`, cols);
 
   ticket += linea;
   ticket += NEGRITA_ON;
-  ticket += isExit ? "RECIBO DE SALIDA / PAGO\n" : "TICKET DE ENTRADA\n";
+  ticket += lineaCentrada(
+    isExit ? "RECIBO DE SALIDA / PAGO" : "TICKET DE ENTRADA",
+    cols,
+  );
   ticket += NEGRITA_OFF;
 
   if (data.receiptNumber && data.receiptNumber !== "-") {
-    ticket += `Ticket #: ${data.receiptNumber}\n`;
+    ticket += lineaCentrada(`Ticket #: ${data.receiptNumber}`, cols);
   }
 
   ticket += linea;
   ticket += "PLACA VEHICULO\n";
   ticket += NEGRITA_ON + GRANDE_ON;
-  ticket += `${data.plate.toUpperCase()}\n`;
+  ticket += `${limpiarTextoTermico(data.plate).toUpperCase().slice(0, 16)}\n`;
   ticket += GRANDE_OFF + NEGRITA_OFF;
   ticket += linea;
 
   ticket += IZQUIERDA;
-  ticket += formatRow("Tipo:", data.vehicleType.toUpperCase(), cols);
-  ticket += formatRow("Ingreso:", formatDateTimeCO(data.entryTime), cols);
+  ticket += fila32("Tipo:", data.vehicleType.toUpperCase(), cols);
+  ticket += fila32("Ingreso:", formatDateTimeCO(data.entryTime), cols);
 
   if (isExit && data.exitTime) {
-    ticket += formatRow("Salida:", formatDateTimeCO(data.exitTime), cols);
+    ticket += fila32("Salida:", formatDateTimeCO(data.exitTime), cols);
   }
 
   if (data.durationMinutes !== undefined) {
     const h = Math.floor(data.durationMinutes / 60);
     const m = data.durationMinutes % 60;
-    ticket += formatRow("Tiempo:", `${h}h ${m}m`, cols);
+    ticket += fila32("Tiempo:", `${h}h ${m}m`, cols);
   }
 
   if (cfg.showCustomFields && data.customFields) {
@@ -313,19 +356,19 @@ export function generateEscPosTicket(
     if (entries.length > 0) {
       ticket += linea;
       for (const [key, val] of entries) {
-        ticket += formatRow(`${key}:`, String(val), cols);
+        ticket += fila32(`${key}:`, String(val), cols);
       }
     }
   }
 
   if (data.notes) {
-    ticket += `Obs: ${data.notes}\n`;
+    ticket += fila32("Obs:", data.notes, cols);
   }
 
   if (isExit) {
     ticket += linea;
     ticket += NEGRITA_ON;
-    ticket += formatRow("TOTAL PAGADO:", formatCurrencyCOP(amount), cols);
+    ticket += fila32("TOTAL PAGADO:", formatearPesosTermico(amount), cols);
     ticket += NEGRITA_OFF;
   }
 
@@ -335,11 +378,11 @@ export function generateEscPosTicket(
     cfg.footerText || "Conserve este recibo\nGracias por su visita"
   )
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => limpiarTextoTermico(line).trim().slice(0, cols))
     .filter(Boolean);
 
   for (const line of footerLines) {
-    ticket += `${line}\n`;
+    ticket += lineaCentrada(line, cols);
   }
 
   ticket += "\n".repeat(cfg.feedLines ?? 4);
@@ -512,7 +555,7 @@ export function generateThermalReceiptHTML(
   const bodyWidth = is58 ? "48mm" : "72mm";
 
   const isExit = Boolean(data.exitTime);
-  const formattedFee = formatCurrencyCOP(data.totalCharged ?? data.fee ?? 0);
+  const formattedFee = formatearPesosTermico(data.totalCharged ?? data.fee ?? 0);
 
   const customFieldsHtml =
     cfg.showCustomFields && data.customFields

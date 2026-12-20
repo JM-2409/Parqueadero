@@ -7,6 +7,9 @@ import {
   generateThermalReceiptHTML,
   printerRecordToSettings,
   DEFAULT_PRINTER_SETTINGS,
+  limpiarTextoTermico,
+  fila32,
+  formatearPesosTermico,
   type ReceiptPrintData,
 } from "./thermal-printer";
 
@@ -50,13 +53,35 @@ describe("thermal-printer", () => {
     expect(custom.autoCut).toBe(true);
   });
 
-  it("textoABase64 codifica tildes y ñ sin corromper caracteres", () => {
+  it("limpia caracteres del ticket térmico y conserva comandos ESC/POS al codificar", () => {
     const original = "Parqueadero Ñoño - Atención rápida";
     const b64 = textoABase64(original);
     const decoded = new TextDecoder().decode(
       Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)),
     );
-    expect(decoded).toBe(original);
+    expect(decoded).toBe("Parqueadero Nono - Atencion rapida");
+    const command = textoABase64("\x1B\x40Señor\n");
+    expect(
+      Array.from(atob(command), (c) => c.charCodeAt(0)),
+    ).toEqual([0x1b, 0x40, ...new TextEncoder().encode("Senor\n")]);
+    const whitespace = textoABase64("A\tB\rC\n");
+    expect(atob(whitespace)).toBe("A B C\n");
+  });
+
+  it("limpiarTextoTermico convierte espacios, diacríticos y puntuación a ASCII", () => {
+    expect(
+      limpiarTextoTermico(
+        "Señor\u00A0“José”\u202F— 20° ¿rápido? ¡Sí!\tfin",
+      ),
+    ).toBe('Senor "Jose" - 20o rapido? Si! fin');
+  });
+
+  it("fila32 limita ambas columnas a 32 caracteres y formatea pesos de forma estable", () => {
+    expect(fila32("Visitante:", "Señor José María Rodríguez")).toHaveLength(33);
+    expect(fila32("Visitante:", "Señor José María Rodríguez").trimEnd()).toHaveLength(32);
+    expect(fila32("TOTAL PAGADO:", "$5.000")).toHaveLength(33);
+    expect(formatearPesosTermico(5000)).toBe("$5.000");
+    expect(formatearPesosTermico(-5000)).toBe("-$5.000");
   });
 
   it("generateEscPosTicket genera comandos ESC/POS de 58mm (32 columnas) para entrada", () => {
@@ -75,6 +100,15 @@ describe("thermal-printer", () => {
     expect(ticket).toContain("Color:");
     expect(ticket).not.toContain("observation_photo_url");
     expect(ticket).not.toContain("\x1D\x56\x42\x00");
+    expect(ticket).not.toContain("Pérez");
+    expect(ticket).not.toContain("Carlos Perez");
+    expect(
+      ticket
+        .replace(/\x1B\x40|\x1B[\x61\x45][\x00\x01]/g, "")
+        .replace(/\x1D\x21[\x00\x11]/g, "")
+        .split("\n")
+        .every((line) => line.length <= 32),
+    ).toBe(true);
   });
 
   it("generateEscPosTicket genera comandos de 80mm (48 columnas) para salida con TOTAL y autoCut", () => {
@@ -108,6 +142,24 @@ describe("thermal-printer", () => {
     expect(totalLine).not.toContain("\u00A0");
     expect(ticket).not.toContain("Atendido:");
     expect(ticket).not.toContain("Carlos Pérez");
+  });
+
+  it("sanitiza las líneas de entrada y limita la placa grande a 16 caracteres", () => {
+    const ticket = generateEscPosTicket(
+      {
+        ...sampleEntryData,
+        parkingLotName: "Parqueadero Señor\u00A0José",
+        plate: "ÑABC123456789012345",
+        customFields: { Visitante: "Señor José" },
+      },
+      { paperWidth: "58mm" },
+    );
+    const printableText = ticket.replace(/[\x00-\x1F]/g, "");
+
+    expect(ticket).toContain("PARQUEADERO SENOR JOSE");
+    expect(printableText).toContain("Senor Jose");
+    expect(printableText).not.toMatch(/[^\x20-\x7E]/);
+    expect(ticket).toContain("NABC123456789012");
   });
 
   it("buildRawBtUrl genera el esquema rawbt:base64 válido", () => {
