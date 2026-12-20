@@ -1,4 +1,4 @@
-# NexoPark v3.0.1
+# NexoPark v3.0.2
 
 Plataforma web para operar y administrar parqueaderos desde computadores, teléfonos y dispositivos instalados como aplicación web progresiva (PWA).
 
@@ -24,6 +24,13 @@ Plataforma web para operar y administrar parqueaderos desde computadores, teléf
 - Formato determinista de `TOTAL PAGADO:` y eliminación de `Atendido:` del ticket impreso.
 - La versión visible en landing, acceso y paneles se toma de `package.json`; Android usa `versionCode 2` y `versionName 3.0.1`.
 - Se consolidan los ajustes visuales nativos de Android posteriores al lanzamiento `v3.0.0`.
+
+## Novedades de la versión 3.0.2
+
+- El botón `Imprimir / PDF` centra el recibo en la página, oculta elementos fijos nativos y evita una segunda página vacía.
+- El recibo visual y el enviado como imagen por WhatsApp muestran `TOTAL PAGADO` y montos con separador de miles colombiano (`$55.000`).
+- `AGENTS.md` establece el control semántico obligatorio de versión, changelog, tag y GitHub Release para cada publicación en `main`.
+- Android usa `versionCode 3` y `versionName 3.0.2`; la interfaz continúa mostrando la versión desde `APP_VERSION`.
 
 ## Novedades de la versión 3.0.0
 

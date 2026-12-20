@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## [3.0.2] — 20 de diciembre de 2026
+
+### Impresión del recibo
+
+- Se renombra `Imprimir` a `Imprimir / PDF` para distinguir la impresión de página del `Ticket Térmico POS`.
+- Se corrige `@media print` para centrar el recibo, ocultar barras fijas nativas de Android y eliminar el desbordamiento que generaba una segunda página en blanco.
+- El recibo de salida visual/imprimible y la imagen compartida por WhatsApp muestran `TOTAL PAGADO` con miles separados por punto colombiano (`$55.000`).
+
+### Versionado
+
+- Se agrega a `AGENTS.md` el procedimiento obligatorio de Versionado Semántico, sincronización de archivos de versión, tags anotados y GitHub Releases en cada publicación a `main`.
+
 ## [3.0.1] — 20 de diciembre de 2026
 
 ### Impresión térmica

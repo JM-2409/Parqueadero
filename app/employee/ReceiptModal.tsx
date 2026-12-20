@@ -8,6 +8,7 @@ import { useState } from "react";
 import { sanitizeInput } from "@/lib/sanitize";
 import { getErrorMessage } from "@/lib/error";
 import { printThermalReceipt, type PrinterSettings } from "@/lib/thermal-printer";
+import { formatReceiptAmountCOP } from "@/lib/receipt-format";
 
 interface Vehicle {
   plate: string;
@@ -295,9 +296,13 @@ export default function ReceiptModal({
 
           <div className="bg-emerald-50 p-4 rounded-2xl mt-6 mb-6 border border-emerald-200">
             <div className="flex justify-between items-center">
-              <span className="font-bold text-emerald-900">TOTAL A PAGAR</span>
+              <span className="font-bold text-emerald-900">
+                {session.exit_time ? "TOTAL PAGADO" : "TOTAL A PAGAR"}
+              </span>
               <span className="text-2xl font-black text-emerald-700">
-                ${session.total_charged?.toLocaleString()}
+                {formatReceiptAmountCOP(
+                  session.total_charged ?? session.fee ?? 0,
+                )}
               </span>
             </div>
           </div>
@@ -354,7 +359,7 @@ export default function ReceiptModal({
               className="flex-1 min-w-[120px] py-3 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 rounded-2xl font-bold transition-colors flex items-center justify-center gap-2 text-sm shadow-sm"
             >
               <Printer size={18} />
-              Imprimir
+              Imprimir / PDF
             </button>
             <button
               onClick={handleThermalPrint}

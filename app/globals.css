@@ -578,6 +578,39 @@ input, select, textarea, button {
 
 /* ---- IMPRESIÓN ---- */
 @media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  body:has(#printable-receipt) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  html.native-android::before,
+  html.native-android::after {
+    display: none !important;
+  }
+
+  body:has(#printable-receipt) *:has(#printable-receipt) {
+    display: contents !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body:has(#printable-receipt) *:not(:has(#printable-receipt)):not(#printable-receipt):not(#printable-receipt *) {
+    display: none !important;
+  }
+
   body:has(#printable-receipt) * {
     visibility: hidden;
   }
@@ -586,33 +619,31 @@ input, select, textarea, button {
     visibility: visible;
   }
 
-  html:has(#printable-receipt),
-  body:has(#printable-receipt) {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    background: white !important;
-    color: black !important;
-  }
-
-  @page {
-    margin: 0;
-    size: auto;
-  }
-
   #printable-receipt {
-    position: absolute;
-    left: 0;
-    top: 0;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
     width: 100%;
-    max-width: 80mm;
-    margin: 0;
-    padding: 0;
+    max-width: 84mm;
+    margin: 0 auto !important;
+    padding: 0 !important;
     box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     page-break-after: avoid;
     page-break-before: avoid;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+    max-height: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   #printable-receipt .print\:hidden,

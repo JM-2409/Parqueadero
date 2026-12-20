@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { formatReceiptAmountCOP } from "@/lib/receipt-format";
 
 export const runtime = "edge";
 
@@ -246,11 +247,11 @@ export async function GET(request: Request) {
             <span
               style={{ fontWeight: "bold", color: "#334155", fontSize: "20px" }}
             >
-              TOTAL A PAGAR
+              TOTAL PAGADO
             </span>
             <span
               style={{ fontWeight: "bold", color: "#059669", fontSize: "32px" }}
-            >{`$${total}`}</span>
+            >{formatReceiptAmountCOP(total)}</span>
           </div>
 
           {/* Footer */}

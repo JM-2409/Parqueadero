@@ -49,3 +49,15 @@
 - Ejecuta las pruebas dirigidas y el lint de los archivos afectados; ejecuta `npm run build` para validar cambios que afecten el empaquetado.
 - Antes de sincronizar Android, confirma que Capacitor apunte al dominio HTTPS correcto.
 - No incluyas archivos locales del IDE (`.idea/`) en cambios de aplicación.
+
+## Control obligatorio de versión y Releases
+
+- Versión actual del proyecto: `3.0.2`. `package.json` es la fuente única; `lib/version.ts` exporta `APP_VERSION` para mostrarla en la interfaz. No dupliques versiones actuales como textos fijos.
+- En cada tarea finalizada que modifique la aplicación y se publique en `main`, actualiza la versión con Versionado Semántico una sola vez en el commit final, no por borradores ni intentos fallidos:
+  - Parche (`x.y.Z`): correcciones de errores, ajustes visuales/CSS, textos o mejoras menores.
+  - Menor (`x.Y.0`): nuevas funcionalidades o módulos visibles para el usuario.
+  - Mayor (`X.0.0`): rediseños grandes o cambios estructurales incompatibles.
+- Sincroniza cada versión en `package.json` (`"version": "X.Y.Z"`; y su lockfile), `android/app/build.gradle` (`versionName "X.Y.Z"` e incremento de `versionCode` en `+1`), `CHANGELOG.md` (sección `## [X.Y.Z]` con fecha actual y resumen en español), `README.md` y esta referencia de versión actual en `AGENTS.md`. La interfaz debe tomar la versión de `APP_VERSION`; nunca cambies `capacitor.config.ts` para versionar.
+- Valida con `npx tsc --noEmit`, `npm run lint` y las pruebas relevantes antes de publicar. Luego de validar, publica el commit en `main`, crea el tag anotado `git tag -a vX.Y.Z -m "NexoPark vX.Y.Z"` y súbelo con `git push origin vX.Y.Z`.
+- Si `gh` está disponible y autenticado, publica el GitHub Release `vX.Y.Z` con las notas del `CHANGELOG.md`. Si la sesión no tiene permiso, entrega las notas exactas para publicarlas manualmente.
+- En tareas exclusivamente de documentación menor, solo cuando el usuario lo indique explícitamente, se puede omitir el incremento si no aporta valor.
